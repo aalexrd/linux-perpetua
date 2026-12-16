@@ -131,6 +131,10 @@ properties:
     $ref: /schemas/types.yaml#/definitions/phandle
     description: Display panel node
 
+  backlight:
+    $ref: /schemas/types.yaml#/definitions/phandle
+    description: Backlight device controlled across CRTC enable/disable
+
   allwinner,pipeline:
     description: Pipeline used by the framebuffer on Allwinner SoCs
     enum:
