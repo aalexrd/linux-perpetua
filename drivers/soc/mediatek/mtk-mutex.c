@@ -888,11 +888,10 @@ struct mtk_mutex *mtk_mutex_get(struct device *dev)
 			mtx->mutex[i].claimed = true;
 			if (mtx->data == &mt6765_mutex_driver_data) {
 				writel_relaxed(0, mtx->regs +
-					       DISP_REG_MUTEX_MOD(mtx->data->mutex_mod_reg, i));
+					       DISP_REG_MUTEX_MOD(mtx, 0, i));
 				if (mtx->data->mutex_mod1_reg)
 					writel_relaxed(0, mtx->regs +
-						       DISP_REG_MUTEX_MOD(mtx->data->mutex_mod1_reg,
-									  i));
+						       DISP_REG_MUTEX_MOD(mtx, 32, i));
 			}
 			return &mtx->mutex[i];
 		}
