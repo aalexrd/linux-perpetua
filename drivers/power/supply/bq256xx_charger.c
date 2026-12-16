@@ -1536,6 +1536,10 @@ static const struct bq256xx_chip_info bq256xx_chip_info_tbl[] = {
 static int bq256xx_power_supply_init(struct bq256xx_device *bq,
 		struct power_supply_config *psy_cfg, struct device *dev)
 {
+	struct power_supply_config bat_cfg = {
+		.drv_data = bq,
+	};
+
 	bq->charger = devm_power_supply_register(bq->dev,
 						 &bq256xx_power_supply_desc,
 						 psy_cfg);
@@ -1546,7 +1550,7 @@ static int bq256xx_power_supply_init(struct bq256xx_device *bq,
 
 	bq->battery = devm_power_supply_register(bq->dev,
 						      &bq256xx_battery_desc,
-						      psy_cfg);
+						      &bat_cfg);
 	if (IS_ERR(bq->battery)) {
 		dev_err(dev, "power supply register battery failed\n");
 		return PTR_ERR(bq->battery);
