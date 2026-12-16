@@ -70,14 +70,21 @@
 			keep-initrd;
 		};
 
-		framebuffer@7ec50000 {
+		framebuffer0: framebuffer@7ec50000 {
 			compatible = "simple-framebuffer";
 			reg = <0 0x7ec50000 0 0xfb0000>;
 			width = <720>;
 			height = <1600>;
 			stride = <2944>;
 			format = "a8r8g8b8";
+			panel = <&panel>;
 		};
+	};
+
+	panel: panel {
+		width-mm = <68>;
+		height-mm = <151>;
+		backlight = <&backlight>;
 	};
 
 	/* 3 GiB; the bootloader passes what is usable. */
