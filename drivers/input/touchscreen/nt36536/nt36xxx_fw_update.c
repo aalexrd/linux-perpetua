@@ -738,6 +738,15 @@ static void nvt_read_bld_hw_crc(void)
 		NVT_ERR("bld_crc_en = 0x%02X, boot_rdy = 0x%02X\n", bld_en, boot_rdy);
 	}
 
+	if (fw_entry && bin_map) {
+		nvt_set_page(bin_map[0].SRAM_addr);
+		buf[0] = bin_map[0].SRAM_addr & 0x7F;
+		memset(&buf[1], 0, 4);
+		CTP_SPI_READ(ts->client, buf, 5);
+		NVT_ERR("ilm[0..3]: bin = %*ph, sram = %*ph\n",
+			4, &fw_entry->data[bin_map[0].BIN_addr], 4, &buf[1]);
+	}
+
 	return;
 }
 
