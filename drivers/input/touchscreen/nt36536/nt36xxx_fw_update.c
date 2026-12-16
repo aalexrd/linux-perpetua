@@ -420,6 +420,30 @@ static int32_t nvt_write_sram(const u8 *fwdata,
 	uint16_t len = 0;
 	int32_t count = 0;
 
+	if (ts->hw_crc == HWCRC_LEN_2Bytes) {
+		while (size) {
+			uint32_t chunk = min_t(uint32_t, size, 31U);
+
+			chunk = min_t(uint32_t, chunk, 128U - (SRAM_addr & 0x7FU));
+			ret = nvt_set_page(SRAM_addr);
+			if (ret) {
+				NVT_ERR("set page failed, ret = %d\n", ret);
+				return ret;
+			}
+			fwbuf[0] = SRAM_addr & 0x7F;
+			memcpy(fwbuf + 1, &fwdata[BIN_addr], chunk);
+			ret = CTP_SPI_WRITE(ts->client, fwbuf, chunk + 1);
+			if (ret) {
+				NVT_ERR("write to sram failed, ret = %d\n", ret);
+				return ret;
+			}
+			SRAM_addr += chunk;
+			BIN_addr += chunk;
+			size -= chunk;
+		}
+		return 0;
+	}
+
 	if (size % NVT_TRANSFER_LEN)
 		count = (size / NVT_TRANSFER_LEN) + 1;
 	else
@@ -696,6 +720,24 @@ static void nvt_read_bld_hw_crc(void)
 	NVT_ERR("dlm: bin crc = 0x%08X, golden = 0x%08X, result = 0x%08X\n",
 			bin_map[1].crc, g_crc, r_crc);
 
+	if (ts->mmap->BLD_CRC_EN_ADDR) {
+		uint8_t bld_en = 0, boot_rdy = 0;
+
+		nvt_set_page(ts->mmap->BLD_CRC_EN_ADDR);
+		buf[0] = ts->mmap->BLD_CRC_EN_ADDR & 0x7F;
+		buf[1] = 0x00;
+		CTP_SPI_READ(ts->client, buf, 2);
+		bld_en = buf[1];
+
+		nvt_set_page(ts->mmap->BOOT_RDY_ADDR);
+		buf[0] = ts->mmap->BOOT_RDY_ADDR & 0x7F;
+		buf[1] = 0x00;
+		CTP_SPI_READ(ts->client, buf, 2);
+		boot_rdy = buf[1];
+
+		NVT_ERR("bld_crc_en = 0x%02X, boot_rdy = 0x%02X\n", bld_en, boot_rdy);
+	}
+
 	return;
 }
 
@@ -910,8 +952,12 @@ void Boot_Update_Firmware(struct work_struct *work)
 
 	mutex_lock(&ts->lock);
 	ret = nvt_update_firmware(ts->fw_name);
-	if (!ret)
+	if (!ret) {
 		nvt_apply_pen_type();
+		dev_info(&ts->client->dev,
+			 "firmware loaded: fw_ver=0x%02x (%ux%u)\n",
+			 ts->fw_ver, ts->abs_x_max, ts->abs_y_max);
+	}
 	mutex_unlock(&ts->lock);
 
 	if (!ret)

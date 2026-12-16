@@ -1123,7 +1123,7 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
 	uint32_t pen_btn2 = 0;
 	uint32_t pen_battery = 0;
 
-	size_t point_len = (ts->hw_crc == HWCRC_LEN_2Bytes) ? 65 : POINT_DATA_LEN;
+	size_t point_len = (ts->hw_crc == HWCRC_LEN_2Bytes) ? 30 : POINT_DATA_LEN;
 
 	mutex_lock(&ts->lock);
 
@@ -1195,7 +1195,7 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
 		goto XFER_ERROR;
 	}
 
-	for (i = 0; i < ts->max_touch_num; i++) {
+	for (i = 0; i < min_t(int32_t, ts->max_touch_num, point_len / 6); i++) {
 		position = 1 + 6 * i;
 		input_id = (uint8_t)(point_data[position + 0] >> 3);
 		if (!input_id || input_id > ts->max_touch_num)
