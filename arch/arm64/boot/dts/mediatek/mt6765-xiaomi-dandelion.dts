@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR MIT)
+/*
+ * Xiaomi Redmi 10A (dandelion)
+ */
+
+/dts-v1/;
+
+#include "mt6765.dtsi"
+
+/ {
+	model = "Xiaomi Redmi 10A";
+	compatible = "xiaomi,dandelion", "mediatek,mt6765";
+	chassis-type = "handset";
+
+	chosen {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		bootargs = "rdinit=/init console=tty0 fbcon=font:TER16x32 panic=10 clk_ignore_unused pd_ignore_unused";
+
+		fdt-handoff {
+			stock-compatible = "mediatek,MT6765";
+			stock-model = "MT6765";
+			keep-initrd;
+		};
+
+		framebuffer@7ec50000 {
+			compatible = "simple-framebuffer";
+			reg = <0 0x7ec50000 0 0xfb0000>;
+			width = <720>;
+			height = <1600>;
+			stride = <2944>;
+			format = "a8r8g8b8";
+		};
+	};
+
+	/* 3 GiB; the bootloader passes what is usable. */
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0 0x40000000 0 0xc0000000>;
+	};
+
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		framebuffer_mem: framebuffer@7ec50000 {
+			reg = <0 0x7ec50000 0 0xfb0000>;
+			no-map;
+		};
+
+		linux,cma {
+			compatible = "shared-dma-pool";
+			reusable;
+			size = <0 0x08000000>;
+			alloc-ranges = <0 0x40000000 0 0xc0000000>;
+			linux,cma-default;
+		};
+	};
+};
+
+&uart0 {
+	status = "okay";
+};
