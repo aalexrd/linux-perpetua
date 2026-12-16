@@ -136,6 +136,10 @@
 	};
 };
 
+&mt6357_vusb33_reg {
+	regulator-always-on;
+};
+
 &pio {
 	i2c5_pins: i2c5-pins {
 		pins-i2c5 {
