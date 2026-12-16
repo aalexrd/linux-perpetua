@@ -77,7 +77,6 @@
 			height = <1600>;
 			stride = <2944>;
 			format = "a8r8g8b8";
-			backlight = <&backlight>;
 		};
 	};
 
