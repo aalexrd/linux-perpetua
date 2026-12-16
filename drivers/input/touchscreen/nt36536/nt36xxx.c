@@ -1378,14 +1378,16 @@ static int32_t nvt_ts_check_chip_ver_trim(struct nvt_ts_hw_reg_addr_info hw_regs
 
 		nvt_set_page(ts->chip_ver_trim_addr);
 
-		buf[0] = ts->chip_ver_trim_addr & 0x7F;
-		buf[1] = 0x00;
-		buf[2] = 0x00;
-		buf[3] = 0x00;
-		buf[4] = 0x00;
-		buf[5] = 0x00;
-		buf[6] = 0x00;
-		CTP_SPI_WRITE(ts->client, buf, 7);
+		if (ts->chip_ver_trim_addr != 0x1F64E) {
+			buf[0] = ts->chip_ver_trim_addr & 0x7F;
+			buf[1] = 0x00;
+			buf[2] = 0x00;
+			buf[3] = 0x00;
+			buf[4] = 0x00;
+			buf[5] = 0x00;
+			buf[6] = 0x00;
+			CTP_SPI_WRITE(ts->client, buf, 7);
+		}
 
 		buf[0] = ts->chip_ver_trim_addr & 0x7F;
 		buf[1] = 0x00;
