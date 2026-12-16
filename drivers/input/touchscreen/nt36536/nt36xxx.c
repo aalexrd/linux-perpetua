@@ -1565,7 +1565,11 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 	if (drm_is_panel_follower(&client->dev)) {
 		ts->panel_follower.funcs = &nt36xxx_panel_follower_funcs;
 		devm_drm_panel_add_follower(&client->dev, &ts->panel_follower);
+	} else {
+		ts->panel_on = true;
 	}
+#else
+	ts->panel_on = true;
 #endif
 
 	//---eng reset before TP_RESX high
