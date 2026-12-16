@@ -1473,6 +1473,11 @@ static int32_t nvt_ts_check_chip_ver_trim_loop(void) {
 	struct nvt_ts_hw_reg_addr_info hw_regs_table[] = {
 		hw_reg_addr_info,
 		hw_reg_addr_info_old_w_isp,
+		{
+			.chip_ver_trim_addr = 0x1F64E,
+			.swrst_sif_addr = 0x3F0FE,
+			.crc_err_flag_addr = 0,
+		},
 		hw_reg_addr_info_legacy_w_isp
 	};
 
@@ -1572,11 +1577,9 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 	ts->panel_on = true;
 #endif
 
-	//---eng reset before TP_RESX high
-	nvt_eng_reset();
 	gpiod_set_value_cansleep(ts->reset_gpio, 0);
-
-	// need 10ms delay after POR(power on reset)
+	msleep(10);
+	nvt_eng_reset();
 	msleep(10);
 
 	while (!ts->panel_on) {
