@@ -70,8 +70,47 @@
 			linux,cma-default;
 		};
 	};
+
+	reg_vmmc_emmc: regulator-vmmc-emmc {
+		compatible = "regulator-fixed";
+		regulator-name = "vmmc-emmc";
+		regulator-min-microvolt = <3000000>;
+		regulator-max-microvolt = <3000000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+
+	reg_vqmmc_emmc: regulator-vqmmc-emmc {
+		compatible = "regulator-fixed";
+		regulator-name = "vqmmc-emmc";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <1800000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+};
+
+&mmc0 {
+	bus-width = <8>;
+	max-frequency = <52000000>;
+	cap-mmc-highspeed;
+	non-removable;
+	no-sd;
+	no-sdio;
+	vmmc-supply = <&reg_vmmc_emmc>;
+	vqmmc-supply = <&reg_vqmmc_emmc>;
+	status = "okay";
+};
+
+&u2phy {
+	status = "okay";
 };
 
 &uart0 {
+	status = "okay";
+};
+
+&usb {
+	dr_mode = "peripheral";
 	status = "okay";
 };
