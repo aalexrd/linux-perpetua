@@ -75,6 +75,7 @@ struct nvt_ts_mem_map {
 	uint32_t R_ILM_CHECKSUM_ADDR;
 	uint32_t R_DLM_CHECKSUM_ADDR;
 	uint32_t DMA_CRC_EN_ADDR;
+	uint32_t BLD_CRC_EN_ADDR;
 	uint32_t BLD_ILM_DLM_CRC_ADDR;
 	uint32_t DMA_CRC_FLAG_ADDR;
 };
@@ -565,6 +566,7 @@ static const struct nvt_ts_mem_map NT36672A_memory_map = {
 	.R_ILM_CHECKSUM_ADDR      = 0x3F120,	//0x3F120 ~ 0x3F123 (4 bytes)
 	.R_DLM_CHECKSUM_ADDR      = 0x3F124,	//0x3F124 ~ 0x3F127 (4 bytes)
 	.DMA_CRC_EN_ADDR          = 0x3F132,
+	.BLD_CRC_EN_ADDR          = 0x3F30E,
 	.BLD_ILM_DLM_CRC_ADDR     = 0x3F133,
 	.DMA_CRC_FLAG_ADDR        = 0x3F134,
 };

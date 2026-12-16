@@ -81,7 +81,7 @@ Description:
 return:
 	n.a.
 *******************************************************/
-static void nvt_irq_enable(bool enable)
+void nvt_irq_enable(bool enable)
 {
 	if (enable) {
 		if (!ts->irq_enabled) {
@@ -718,7 +718,7 @@ int32_t nvt_check_fw_reset_state(RST_COMPLETE_STATE check_reset_state)
 	uint8_t buf[8] = {0};
 	int32_t ret = 0;
 	int32_t retry = 0;
-	int32_t retry_max = (check_reset_state == RESET_STATE_INIT) ? 10 : 50;
+	int32_t retry_max = (check_reset_state == RESET_STATE_INIT) ? 20 : 50;
 
 	//---set xdata index to EVENT BUF ADDR---
 	nvt_set_page(ts->mmap->EVENT_BUF_ADDR);
@@ -1123,6 +1123,8 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
 	uint32_t pen_btn2 = 0;
 	uint32_t pen_battery = 0;
 
+	size_t point_len = (ts->hw_crc == HWCRC_LEN_2Bytes) ? 65 : POINT_DATA_LEN;
+
 	mutex_lock(&ts->lock);
 
 	/*
@@ -1138,7 +1140,7 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
 	}
 
 	point_data[0] = 0x00;
-	ret = CTP_SPI_READ(ts->client, point_data, POINT_DATA_LEN + 1);
+	ret = CTP_SPI_READ(ts->client, point_data, point_len + 1);
 	if (ret < 0) {
 		NVT_ERR("CTP_SPI_READ failed.(%d)\n", ret);
 		goto XFER_ERROR;
@@ -1201,11 +1203,21 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
 
 		if (((point_data[position] & 0x07) == 0x01) ||
 		    ((point_data[position] & 0x07) == 0x02)) {
-			input_x = (uint32_t)(point_data[position + 1] << 8) + (uint32_t) (point_data[position + 2]);
-			input_y = (uint32_t)(point_data[position + 3] << 8) + (uint32_t) (point_data[position + 4]);
+			if (ts->hw_crc == HWCRC_LEN_2Bytes) {
+				input_x = (uint32_t)(point_data[position + 1] << 4) +
+					  (uint32_t)(point_data[position + 3] >> 4);
+				input_y = (uint32_t)(point_data[position + 2] << 4) +
+					  (uint32_t)(point_data[position + 3] & 0x0F);
+				input_w = (uint32_t)(point_data[position + 4]);
+			} else {
+				input_x = (uint32_t)(point_data[position + 1] << 8) +
+					  (uint32_t)(point_data[position + 2]);
+				input_y = (uint32_t)(point_data[position + 3] << 8) +
+					  (uint32_t)(point_data[position + 4]);
+				input_w = (uint32_t)(point_data[position + 5]);
+			}
 			if ((input_x > ts->prop.max_x) || (input_y > ts->prop.max_y))
 				continue;
-			input_w = (uint32_t)(point_data[position + 5]);
 			if (input_w == 0)
 				input_w = 1;
 			input_p = 1;
@@ -1789,7 +1801,9 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 	bTouchIsAwake = 1;
 	NVT_LOG("end\n");
 
+#if !BOOT_UPDATE_FIRMWARE
 	nvt_irq_enable(true);
+#endif
 
 	return 0;
 

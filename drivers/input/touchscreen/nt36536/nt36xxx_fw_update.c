@@ -222,9 +222,10 @@ static int32_t nvt_bin_header_parser(const u8 *fwdata, size_t fwsize)
 			bin_map[list].BIN_addr = byte_to_word(&fwdata[0 + list*12]);
 			bin_map[list].SRAM_addr = byte_to_word(&fwdata[4 + list*12]);
 			bin_map[list].size = byte_to_word(&fwdata[8 + list*12]);
-			if (ts->hw_crc)
+			if (ts->hw_crc == HWCRC_LEN_2Bytes)
+				bin_map[list].crc = byte_to_word(&fwdata[0x18 + list * 4]);
+			else if (ts->hw_crc)
 				bin_map[list].crc = Crc32((const u32 *)&fwdata[bin_map[list].BIN_addr], bin_map[list].size);
-				//bin_map[list].crc = byte_to_word(&fwdata[0x18 + list*4]);
 			else { //ts->hw_crc
 				if ((bin_map[list].BIN_addr + bin_map[list].size) < fwsize)
 					bin_map[list].crc = CheckSum(&fwdata[bin_map[list].BIN_addr], bin_map[list].size);
@@ -619,6 +620,15 @@ static void nvt_set_bld_hw_crc(void)
 	nvt_set_bld_crc_bank(ts->mmap->DLM_DES_ADDR, bin_map[1].SRAM_addr,
 			ts->mmap->DLM_LENGTH_ADDR, bin_map[1].size,
 			ts->mmap->G_DLM_CHECKSUM_ADDR, bin_map[1].crc);
+
+	if (ts->mmap->BLD_CRC_EN_ADDR) {
+		uint8_t buf[2] = { 0 };
+
+		nvt_set_page(ts->mmap->BLD_CRC_EN_ADDR);
+		buf[0] = ts->mmap->BLD_CRC_EN_ADDR & 0x7F;
+		CTP_SPI_READ(ts->client, buf, 2);
+		nvt_write_addr(ts->mmap->BLD_CRC_EN_ADDR, buf[1] | 0x80);
+	}
 }
 
 /*******************************************************
@@ -708,8 +718,8 @@ static int32_t nvt_download_firmware_hw_crc(void)
 		/* bootloader reset to reset MCU */
 		nvt_bootloader_reset();
 
-		/* set ilm & dlm reg bank */
-		nvt_set_bld_hw_crc();
+		if (ts->hw_crc != HWCRC_LEN_2Bytes)
+			nvt_set_bld_hw_crc();
 
 		/* Start to write firmware process */
 		if (cascade_2nd_header_info) {
@@ -734,6 +744,9 @@ static int32_t nvt_download_firmware_hw_crc(void)
 				goto fail;
 			}
 		}
+
+		if (ts->hw_crc == HWCRC_LEN_2Bytes)
+			nvt_set_bld_hw_crc();
 
 		/* clear fw reset status & enable fw crc check */
 		nvt_fw_crc_enable();
@@ -893,10 +906,15 @@ return:
 *******************************************************/
 void Boot_Update_Firmware(struct work_struct *work)
 {
+	int32_t ret;
+
 	mutex_lock(&ts->lock);
-	if (!nvt_update_firmware(ts->fw_name))
+	ret = nvt_update_firmware(ts->fw_name);
+	if (!ret)
 		nvt_apply_pen_type();
-	nvt_get_fw_info();
 	mutex_unlock(&ts->lock);
+
+	if (!ret)
+		nvt_irq_enable(true);
 }
 #endif /* BOOT_UPDATE_FIRMWARE */
