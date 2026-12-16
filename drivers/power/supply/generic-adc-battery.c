@@ -104,6 +104,15 @@ static int gab_read_channel(struct gab *adc_bat, enum gab_chan_type channel,
 	return 0;
 }
 
+static int gab_current_status(struct gab *adc_bat)
+{
+	if (power_supply_am_i_supplied(adc_bat->psy) <= 0)
+		return POWER_SUPPLY_STATUS_DISCHARGING;
+	if (gab_charge_finished(adc_bat))
+		return POWER_SUPPLY_STATUS_NOT_CHARGING;
+	return POWER_SUPPLY_STATUS_CHARGING;
+}
+
 static int gab_get_property(struct power_supply *psy,
 		enum power_supply_property psp, union power_supply_propval *val)
 {
@@ -112,7 +121,7 @@ static int gab_get_property(struct power_supply *psy,
 
 	switch (psp) {
 	case POWER_SUPPLY_PROP_STATUS:
-		val->intval = adc_bat->status;
+		val->intval = gab_current_status(adc_bat);
 		return 0;
 	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
 		return gab_read_channel(adc_bat, GAB_VOLTAGE, &val->intval);
@@ -145,13 +154,7 @@ static void gab_work(struct work_struct *work)
 	delayed_work = to_delayed_work(work);
 	adc_bat = container_of(delayed_work, struct gab, bat_work);
 	status = adc_bat->status;
-
-	if (power_supply_am_i_supplied(adc_bat->psy) <= 0)
-		adc_bat->status =  POWER_SUPPLY_STATUS_DISCHARGING;
-	else if (gab_charge_finished(adc_bat))
-		adc_bat->status = POWER_SUPPLY_STATUS_NOT_CHARGING;
-	else
-		adc_bat->status = POWER_SUPPLY_STATUS_CHARGING;
+	adc_bat->status = gab_current_status(adc_bat);
 
 	if (status != adc_bat->status)
 		power_supply_changed(adc_bat->psy);
