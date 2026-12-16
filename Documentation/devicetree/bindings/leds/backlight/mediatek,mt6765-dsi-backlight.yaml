@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/leds/backlight/mediatek,mt6765-dsi-backlight.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6765 DSI video-mode DCS backlight
+
+maintainers:
+  - Alvaro Rojas <alvaro.rojas.delgado@gmail.com>
+
+description:
+  Backlight control via MIPI DCS Set Display Brightness (0x51) two-byte long
+  packets injected through the MediaTek DSI0 video-mode command registers,
+  with an optional panel backlight enable GPIO.
+
+allOf:
+  - $ref: common.yaml#
+
+properties:
+  compatible:
+    const: mediatek,mt6765-dsi-backlight
+
+  reg:
+    maxItems: 1
+
+  enable-gpios:
+    description: Optional GPIO enabling the panel LED boost / PWM switch.
+    maxItems: 1
+
+  max-brightness: true
+
+  default-brightness: true
+
+required:
+  - compatible
+  - reg
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/gpio/gpio.h>
+
+    soc {
+        #address-cells = <2>;
+        #size-cells = <2>;
+
+        backlight@14014000 {
+            compatible = "mediatek,mt6765-dsi-backlight";
+            reg = <0 0x14014000 0 0x1000>;
+            enable-gpios = <&pio 154 GPIO_ACTIVE_HIGH>;
+            max-brightness = <2047>;
+            default-brightness = <1474>;
+        };
+    };
