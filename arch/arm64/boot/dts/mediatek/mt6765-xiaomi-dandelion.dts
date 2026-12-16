@@ -5,6 +5,7 @@
 
 /dts-v1/;
 
+#include <dt-bindings/pinctrl/mt65xx.h>
 #include "mt6765.dtsi"
 
 / {
@@ -91,6 +92,9 @@
 };
 
 &mmc0 {
+	pinctrl-names = "default", "state_uhs";
+	pinctrl-0 = <&mmc0_pins_default>;
+	pinctrl-1 = <&mmc0_pins_uhs>;
 	bus-width = <8>;
 	max-frequency = <52000000>;
 	cap-mmc-highspeed;
@@ -100,6 +104,70 @@
 	vmmc-supply = <&reg_vmmc_emmc>;
 	vqmmc-supply = <&reg_vqmmc_emmc>;
 	status = "okay";
+};
+
+&pio {
+	mmc0_pins_default: mmc0-default-pins {
+		pins-cmd-dat {
+			pinmux = <(MTK_PIN_NO(122) | 1)>,
+				 <(MTK_PIN_NO(123) | 1)>,
+				 <(MTK_PIN_NO(125) | 1)>,
+				 <(MTK_PIN_NO(126) | 1)>,
+				 <(MTK_PIN_NO(127) | 1)>,
+				 <(MTK_PIN_NO(128) | 1)>,
+				 <(MTK_PIN_NO(129) | 1)>,
+				 <(MTK_PIN_NO(130) | 1)>,
+				 <(MTK_PIN_NO(132) | 1)>;
+			input-enable;
+			bias-pull-up;
+			drive-strength = <6>;
+		};
+
+		pins-clk {
+			pinmux = <(MTK_PIN_NO(124) | 1)>;
+			bias-pull-down;
+			drive-strength = <6>;
+		};
+
+		pins-rst {
+			pinmux = <(MTK_PIN_NO(133) | 1)>;
+			bias-pull-up;
+		};
+	};
+
+	mmc0_pins_uhs: mmc0-uhs-pins {
+		pins-cmd-dat {
+			pinmux = <(MTK_PIN_NO(122) | 1)>,
+				 <(MTK_PIN_NO(123) | 1)>,
+				 <(MTK_PIN_NO(125) | 1)>,
+				 <(MTK_PIN_NO(126) | 1)>,
+				 <(MTK_PIN_NO(127) | 1)>,
+				 <(MTK_PIN_NO(128) | 1)>,
+				 <(MTK_PIN_NO(129) | 1)>,
+				 <(MTK_PIN_NO(130) | 1)>,
+				 <(MTK_PIN_NO(132) | 1)>;
+			input-enable;
+			bias-pull-up;
+			drive-strength = <8>;
+		};
+
+		pins-clk {
+			pinmux = <(MTK_PIN_NO(124) | 1)>;
+			bias-pull-down;
+			drive-strength = <8>;
+		};
+
+		pins-ds {
+			pinmux = <(MTK_PIN_NO(131) | 1)>;
+			bias-pull-down;
+			drive-strength = <8>;
+		};
+
+		pins-rst {
+			pinmux = <(MTK_PIN_NO(133) | 1)>;
+			bias-pull-up;
+		};
+	};
 };
 
 &u2phy {
