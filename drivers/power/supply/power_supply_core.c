@@ -231,7 +231,7 @@ static int __power_supply_populate_supplied_from(struct power_supply *epsy,
 		if (IS_ERR(np))
 			break;
 
-		if (np == epsy->dev.fwnode) {
+		if (np == epsy->dev.fwnode && !psy->supplied_from[i - 1]) {
 			dev_dbg(&psy->dev, "%s: Found supply : %s\n",
 				psy->desc->name, epsy->desc->name);
 			psy->supplied_from[i-1] = (char *)epsy->desc->name;
