@@ -261,13 +261,6 @@ static inline struct simpledrm_device *simpledrm_device_of_dev(struct drm_device
 	return container_of(to_drm_sysfb_device(dev), struct simpledrm_device, sysfb);
 }
 
-static void simpledrm_put_backlight(void *data)
-{
-	struct backlight_device *bd = data;
-
-	put_device(&bd->dev);
-}
-
 /*
  * Hardware
  */
@@ -735,6 +728,10 @@ static struct simpledrm_device *simpledrm_device_create(struct drm_driver *drv,
 	if (ret)
 		return ERR_PTR(ret);
 
+	sdev->backlight = devm_of_find_backlight(&pdev->dev);
+	if (IS_ERR(sdev->backlight))
+		return ERR_CAST(sdev->backlight);
+
 	if (pd) {
 		width = simplefb_get_width_pd(dev, pd);
 		if (width < 0)
@@ -784,26 +781,6 @@ static struct simpledrm_device *simpledrm_device_create(struct drm_driver *drv,
 			 * helpers will do the right thing.
 			 */
 			drm_of_get_panel_orientation(panel_node, &orientation);
-			if (IS_REACHABLE(CONFIG_BACKLIGHT_CLASS_DEVICE)) {
-				struct device_node *bl_node;
-
-				bl_node = of_parse_phandle(panel_node, "backlight", 0);
-				if (bl_node) {
-					sdev->backlight = of_find_backlight_by_node(bl_node);
-					of_node_put(bl_node);
-					if (!sdev->backlight) {
-						of_node_put(panel_node);
-						return ERR_PTR(-EPROBE_DEFER);
-					}
-					ret = devm_add_action_or_reset(dev->dev,
-								       simpledrm_put_backlight,
-								       sdev->backlight);
-					if (ret) {
-						of_node_put(panel_node);
-						return ERR_PTR(ret);
-					}
-				}
-			}
 			of_node_put(panel_node);
 		}
 	} else {
