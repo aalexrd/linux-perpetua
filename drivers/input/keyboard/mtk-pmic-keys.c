@@ -106,6 +106,7 @@ static const struct mtk_pmic_regs mt6357_regs = {
 		MTK_PMIC_KEYS_REGS(MT6357_TOPSTATUS,
 				   0x8, MT6357_PSC_TOP_INT_CON0, 0xa,
 				   MTK_PMIC_HOMEKEY_RST),
+	.key_release_irq = true,
 };
 
 static const struct mtk_pmic_regs mt6358_regs = {
