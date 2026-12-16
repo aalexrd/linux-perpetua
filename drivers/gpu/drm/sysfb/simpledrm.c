@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 
 #include <linux/aperture.h>
+#include <linux/backlight.h>
 #include <linux/clk.h>
 #include <linux/interconnect.h>
 #include <linux/minmax.h>
@@ -247,12 +248,25 @@ struct simpledrm_device {
 #endif
 
 	/* modesetting */
+	struct backlight_device *backlight;
 	u32 formats[DRM_SYSFB_PLANE_NFORMATS(1)];
 	struct drm_plane primary_plane;
 	struct drm_crtc crtc;
 	struct drm_encoder encoder;
 	struct drm_connector connector;
 };
+
+static inline struct simpledrm_device *simpledrm_device_of_dev(struct drm_device *dev)
+{
+	return container_of(to_drm_sysfb_device(dev), struct simpledrm_device, sysfb);
+}
+
+static void simpledrm_put_backlight(void *data)
+{
+	struct backlight_device *bd = data;
+
+	put_device(&bd->dev);
+}
 
 /*
  * Hardware
@@ -624,8 +638,28 @@ static const struct drm_plane_funcs simpledrm_primary_plane_funcs = {
 	.destroy = drm_plane_cleanup,
 };
 
+static void simpledrm_crtc_helper_atomic_enable(struct drm_crtc *crtc,
+						struct drm_atomic_commit *state)
+{
+	struct simpledrm_device *sdev = simpledrm_device_of_dev(crtc->dev);
+
+	if (sdev->backlight)
+		backlight_enable(sdev->backlight);
+}
+
+static void simpledrm_crtc_helper_atomic_disable(struct drm_crtc *crtc,
+						 struct drm_atomic_commit *state)
+{
+	struct simpledrm_device *sdev = simpledrm_device_of_dev(crtc->dev);
+
+	if (sdev->backlight)
+		backlight_disable(sdev->backlight);
+}
+
 static const struct drm_crtc_helper_funcs simpledrm_crtc_helper_funcs = {
 	DRM_SYSFB_CRTC_HELPER_FUNCS,
+	.atomic_enable = simpledrm_crtc_helper_atomic_enable,
+	.atomic_disable = simpledrm_crtc_helper_atomic_disable,
 };
 
 static const struct drm_crtc_funcs simpledrm_crtc_funcs = {
@@ -750,6 +784,26 @@ static struct simpledrm_device *simpledrm_device_create(struct drm_driver *drv,
 			 * helpers will do the right thing.
 			 */
 			drm_of_get_panel_orientation(panel_node, &orientation);
+			if (IS_REACHABLE(CONFIG_BACKLIGHT_CLASS_DEVICE)) {
+				struct device_node *bl_node;
+
+				bl_node = of_parse_phandle(panel_node, "backlight", 0);
+				if (bl_node) {
+					sdev->backlight = of_find_backlight_by_node(bl_node);
+					of_node_put(bl_node);
+					if (!sdev->backlight) {
+						of_node_put(panel_node);
+						return ERR_PTR(-EPROBE_DEFER);
+					}
+					ret = devm_add_action_or_reset(dev->dev,
+								       simpledrm_put_backlight,
+								       sdev->backlight);
+					if (ret) {
+						of_node_put(panel_node);
+						return ERR_PTR(ret);
+					}
+				}
+			}
 			of_node_put(panel_node);
 		}
 	} else {
