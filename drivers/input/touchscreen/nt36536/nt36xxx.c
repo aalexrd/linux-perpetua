@@ -1123,7 +1123,7 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
 	uint32_t pen_btn2 = 0;
 	uint32_t pen_battery = 0;
 
-	size_t point_len = (ts->hw_crc == HWCRC_LEN_2Bytes) ? 30 : POINT_DATA_LEN;
+	size_t point_len = (ts->hw_crc == HWCRC_LEN_2Bytes) ? 12 : POINT_DATA_LEN;
 
 	mutex_lock(&ts->lock);
 
