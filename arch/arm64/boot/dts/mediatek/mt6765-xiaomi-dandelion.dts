@@ -5,6 +5,7 @@
 
 /dts-v1/;
 
+#include <dt-bindings/gpio/gpio.h>
 #include <dt-bindings/input/input.h>
 #include <dt-bindings/pinctrl/mt65xx.h>
 #include "mt6765.dtsi"
@@ -145,6 +146,7 @@
 		pins-i2c5 {
 			pinmux = <(MTK_PIN_NO(48) | 1)>,
 				 <(MTK_PIN_NO(49) | 1)>;
+			input-enable;
 			bias-pull-up;
 		};
 	};
@@ -209,6 +211,34 @@
 			pinmux = <(MTK_PIN_NO(133) | 1)>;
 			bias-pull-up;
 		};
+	};
+
+	spi3_pins: spi3-pins {
+		pins-spi3 {
+			pinmux = <(MTK_PIN_NO(21) | 1)>,
+				 <(MTK_PIN_NO(22) | 1)>,
+				 <(MTK_PIN_NO(23) | 1)>,
+				 <(MTK_PIN_NO(24) | 1)>;
+			input-enable;
+		};
+	};
+};
+
+&spi3 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&spi3_pins>;
+	status = "okay";
+
+	touchscreen@0 {
+		compatible = "novatek,NVT-ts-spi";
+		reg = <0>;
+		spi-max-frequency = <9600000>;
+		irq-gpios = <&pio 0 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&pio 174 GPIO_ACTIVE_LOW>;
+		firmware-name = "novatek/dandelion/novatek_ts_hlt_fw.bin";
+		novatek,spi-rd-fast-addr = <0x3f310>;
+		touchscreen-size-x = <720>;
+		touchscreen-size-y = <1600>;
 	};
 };
 
