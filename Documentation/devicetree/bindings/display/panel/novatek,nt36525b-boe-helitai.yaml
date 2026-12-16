@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: GPL-2.0-only OR BSD-2-Clause
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/display/panel/novatek,nt36525b-boe-helitai.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Novatek NT36525B BOE Helitai 720x1600 MIPI-DSI Panel
+
+maintainers:
+  - Alvaro Rojas <alvaro.rojas.delgado@gmail.com>
+
+allOf:
+  - $ref: panel-common.yaml#
+
+properties:
+  compatible:
+    const: novatek,nt36525b-boe-helitai
+
+  reg:
+    maxItems: 1
+
+  bl-enable-gpios:
+    description: GPIO controlling the external LCD backlight enable pin.
+    maxItems: 1
+
+  port: true
+
+required:
+  - compatible
+  - reg
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/gpio/gpio.h>
+
+    dsi {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        panel@0 {
+            compatible = "novatek,nt36525b-boe-helitai";
+            reg = <0>;
+            bl-enable-gpios = <&pio 154 GPIO_ACTIVE_HIGH>;
+
+            port {
+                panel_in: endpoint {
+                    remote-endpoint = <&dsi0_out>;
+                };
+            };
+        };
+    };
+...
