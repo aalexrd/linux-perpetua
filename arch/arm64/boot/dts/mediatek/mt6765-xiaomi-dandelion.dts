@@ -5,13 +5,23 @@
 
 /dts-v1/;
 
+#include <dt-bindings/input/input.h>
 #include <dt-bindings/pinctrl/mt65xx.h>
 #include "mt6765.dtsi"
+#include "mt6357.dtsi"
 
 / {
 	model = "Xiaomi Redmi 10A";
 	compatible = "xiaomi,dandelion", "mediatek,mt6765";
 	chassis-type = "handset";
+
+	bat: battery {
+		compatible = "simple-battery";
+		constant-charge-current-max-microamp = <2000000>;
+		constant-charge-voltage-max-microvolt = <4400000>;
+		precharge-current-microamp = <180000>;
+		charge-term-current-microamp = <240000>;
+	};
 
 	chosen {
 		#address-cells = <2>;
@@ -71,24 +81,30 @@
 			linux,cma-default;
 		};
 	};
+};
 
-	reg_vmmc_emmc: regulator-vmmc-emmc {
-		compatible = "regulator-fixed";
-		regulator-name = "vmmc-emmc";
-		regulator-min-microvolt = <3000000>;
-		regulator-max-microvolt = <3000000>;
-		regulator-always-on;
-		regulator-boot-on;
-	};
+&i2c5 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c5_pins>;
+	clock-frequency = <400000>;
+	status = "okay";
 
-	reg_vqmmc_emmc: regulator-vqmmc-emmc {
-		compatible = "regulator-fixed";
-		regulator-name = "vqmmc-emmc";
-		regulator-min-microvolt = <1800000>;
-		regulator-max-microvolt = <1800000>;
-		regulator-always-on;
-		regulator-boot-on;
+	charger@6b {
+		compatible = "ti,bq25601";
+		reg = <0x6b>;
+		monitored-battery = <&bat>;
+		input-voltage-limit-microvolt = <4600000>;
+		input-current-limit-microamp = <2000000>;
 	};
+};
+
+&keypad {
+	keypad,num-rows = <1>;
+	keypad,num-columns = <2>;
+	linux,keymap = <MATRIX_KEY(0x00, 0x00, KEY_VOLUMEUP)
+			MATRIX_KEY(0x00, 0x01, KEY_VOLUMEDOWN)>;
+	debounce-delay-ms = <32>;
+	status = "okay";
 };
 
 &mmc0 {
@@ -101,12 +117,31 @@
 	non-removable;
 	no-sd;
 	no-sdio;
-	vmmc-supply = <&reg_vmmc_emmc>;
-	vqmmc-supply = <&reg_vqmmc_emmc>;
+	vmmc-supply = <&mt6357_vemc_reg>;
+	vqmmc-supply = <&mt6357_vio18_reg>;
 	status = "okay";
 };
 
+&mt6357_pmic {
+	interrupt-parent = <&pio>;
+	interrupts = <144 IRQ_TYPE_LEVEL_HIGH>;
+
+	keys {
+		key-home {
+			linux,keycodes = <KEY_VOLUMEUP>;
+		};
+	};
+};
+
 &pio {
+	i2c5_pins: i2c5-pins {
+		pins-i2c5 {
+			pinmux = <(MTK_PIN_NO(48) | 1)>,
+				 <(MTK_PIN_NO(49) | 1)>;
+			bias-pull-up;
+		};
+	};
+
 	mmc0_pins_default: mmc0-default-pins {
 		pins-cmd-dat {
 			pinmux = <(MTK_PIN_NO(122) | 1)>,
