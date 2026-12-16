@@ -49,6 +49,13 @@
 		monitored-battery = <&bat>;
 	};
 
+	vibrator {
+		compatible = "regulator-haptic";
+		haptic-supply = <&mt6357_vibr_reg>;
+		min-microvolt = <2300000>;
+		max-microvolt = <3200000>;
+	};
+
 	chosen {
 		#address-cells = <2>;
 		#size-cells = <2>;
@@ -251,6 +258,16 @@
 			bias-disable;
 			input-enable;
 		};
+	};
+};
+
+&soc {
+	backlight: backlight@14014000 {
+		compatible = "mediatek,mt6765-dsi-backlight";
+		reg = <0 0x14014000 0 0x1000>;
+		enable-gpios = <&pio 154 GPIO_ACTIVE_HIGH>;
+		max-brightness = <2047>;
+		default-brightness = <1474>;
 	};
 };
 
