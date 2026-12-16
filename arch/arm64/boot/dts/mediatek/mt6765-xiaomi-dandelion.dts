@@ -302,16 +302,6 @@
 	};
 };
 
-&soc {
-	backlight: backlight@14014000 {
-		compatible = "mediatek,mt6765-dsi-backlight";
-		reg = <0 0x14014000 0 0x1000>;
-		enable-gpios = <&pio 154 GPIO_ACTIVE_HIGH>;
-		max-brightness = <2047>;
-		default-brightness = <1474>;
-	};
-};
-
 &spi3 {
 	pinctrl-names = "default";
 	pinctrl-0 = <&spi3_pins>;
