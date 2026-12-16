@@ -6,6 +6,7 @@
 /dts-v1/;
 
 #include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/iio/adc/mediatek,mt6357-auxadc.h>
 #include <dt-bindings/input/input.h>
 #include <dt-bindings/pinctrl/mt65xx.h>
 #include "mt6765.dtsi"
@@ -22,6 +23,30 @@
 		constant-charge-voltage-max-microvolt = <4400000>;
 		precharge-current-microamp = <180000>;
 		charge-term-current-microamp = <240000>;
+		ocv-capacity-celsius = <25>;
+		ocv-capacity-table-0 = <4338000 100>,
+				       <4260000 90>,
+				       <4148000 80>,
+				       <4047000 70>,
+				       <3962000 60>,
+				       <3867000 50>,
+				       <3821000 40>,
+				       <3790000 30>,
+				       <3749000 20>,
+				       <3725000 15>,
+				       <3695000 10>,
+				       <3684000 5>,
+				       <3632000 3>,
+				       <3509000 1>,
+				       <3400000 0>;
+	};
+
+	fuel-gauge {
+		compatible = "adc-battery";
+		io-channels = <&pmic_adc MT6357_AUXADC_BATADC>;
+		io-channel-names = "voltage";
+		power-supplies = <&charger>;
+		monitored-battery = <&bat>;
 	};
 
 	chosen {
@@ -90,7 +115,7 @@
 	clock-frequency = <400000>;
 	status = "okay";
 
-	charger@1a {
+	charger: charger@1a {
 		compatible = "sgmicro,sgm41513";
 		reg = <0x1a>;
 		monitored-battery = <&bat>;
@@ -135,6 +160,10 @@
 			linux,keycodes = <KEY_VOLUMEUP>;
 		};
 	};
+};
+
+&mt6357_vaux18_reg {
+	regulator-always-on;
 };
 
 &mt6357_vusb33_reg {
