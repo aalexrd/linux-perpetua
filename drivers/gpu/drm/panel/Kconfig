@@ -681,6 +681,18 @@ config DRM_PANEL_NOVATEK_NT36523
 	  around the Novatek NT36523 display controller, such as some
 	  Boe panels used in Xiaomi Mi Pad 5 and 5 Pro tablets.
 
+config DRM_PANEL_NOVATEK_NT36525B_HELITAI
+	tristate "Novatek NT36525B BOE Helitai panel driver"
+	depends on OF
+	depends on DRM_MIPI_DSI
+	depends on BACKLIGHT_CLASS_DEVICE
+	select DRM_KMS_HELPER
+	help
+	  Say Y here if you want to enable support for the Novatek NT36525B
+	  BOE Helitai 720x1600 MIPI-DSI video-mode panel found in the Xiaomi
+	  Redmi 10A. It uses a 4-lane MIPI-DSI interface and 2-byte DCS
+	  backlight control.
+
 config DRM_PANEL_NOVATEK_NT36536
 	tristate "Novatek NT36536 panel driver"
 	depends on OF
