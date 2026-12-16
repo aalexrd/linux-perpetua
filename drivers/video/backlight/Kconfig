@@ -326,6 +326,17 @@ config BACKLIGHT_MT6370
 	  This driver can also be built as a module. If so, the module
 	  will be called "mt6370-backlight".
 
+config BACKLIGHT_MTK_DSI_VM
+	tristate "MediaTek DSI video-mode DCS Backlight Driver"
+	depends on OF && (GPIOLIB || COMPILE_TEST)
+	help
+	  Say Y here to enable backlight control on panels whose brightness is
+	  controlled through MIPI DCS Set Display Brightness packets sent via
+	  MediaTek DSI video-mode command registers.
+
+	  To compile this driver as a module, choose M here: the module will
+	  be called mtk-dsi-vm-bl.
+
 config BACKLIGHT_APPLE
 	tristate "Apple Backlight Driver"
 	depends on X86 && ACPI
