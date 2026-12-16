@@ -214,11 +214,12 @@
 	};
 
 	spi3_pins: spi3-pins {
-		pins-spi3 {
+		pins-bus {
 			pinmux = <(MTK_PIN_NO(21) | 1)>,
-				 <(MTK_PIN_NO(22) | 1)>,
+				 <(MTK_PIN_NO(22) | 0)>,
 				 <(MTK_PIN_NO(23) | 1)>,
 				 <(MTK_PIN_NO(24) | 1)>;
+			bias-disable;
 			input-enable;
 		};
 	};
@@ -227,6 +228,7 @@
 &spi3 {
 	pinctrl-names = "default";
 	pinctrl-0 = <&spi3_pins>;
+	cs-gpios = <&pio 22 GPIO_ACTIVE_LOW>;
 	status = "okay";
 
 	touchscreen@0 {
