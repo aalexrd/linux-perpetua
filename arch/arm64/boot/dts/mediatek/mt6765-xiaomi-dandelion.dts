@@ -127,6 +127,9 @@
 	interrupts = <144 IRQ_TYPE_LEVEL_HIGH>;
 
 	keys {
+		mediatek,long-press-mode = <1>;
+		power-off-time-sec = <0>;
+
 		key-home {
 			linux,keycodes = <KEY_VOLUMEUP>;
 		};
