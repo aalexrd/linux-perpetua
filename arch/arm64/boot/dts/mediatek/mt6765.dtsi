@@ -184,6 +184,26 @@
 			#clock-cells = <1>;
 		};
 
+		pwrap: pwrap@1000d000 {
+			compatible = "mediatek,mt6765-pwrap";
+			reg = <0 0x1000d000 0 0x1000>;
+			reg-names = "pwrap";
+			interrupts = <GIC_SPI 179 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&clk26m>,
+				 <&topckgen CLK_TOP_PWRAP_ULPOSC_SEL>;
+			clock-names = "spi", "wrap";
+		};
+
+		keypad: keypad@10010000 {
+			compatible = "mediatek,mt6765-keypad",
+				     "mediatek,mt6779-keypad";
+			reg = <0 0x10010000 0 0x1000>;
+			interrupts = <GIC_SPI 180 IRQ_TYPE_EDGE_FALLING>;
+			clocks = <&clk26m>;
+			clock-names = "kpd";
+			status = "disabled";
+		};
+
 		sysirq: interrupt-controller@10200a80 {
 			compatible = "mediatek,mt6765-sysirq",
 				     "mediatek,mt6577-sysirq";
@@ -200,6 +220,22 @@
 			interrupts = <GIC_SPI 91 IRQ_TYPE_LEVEL_LOW>;
 			clocks = <&clk26m>, <&infracfg CLK_IFR_UART0>;
 			clock-names = "baud", "bus";
+			status = "disabled";
+		};
+
+		i2c5: i2c@11016000 {
+			compatible = "mediatek,mt6765-i2c",
+				     "mediatek,mt8183-i2c";
+			reg = <0 0x11016000 0 0x1000>,
+			      <0 0x11000580 0 0x80>;
+			interrupts = <GIC_SPI 130 IRQ_TYPE_LEVEL_LOW>;
+			clocks = <&infracfg CLK_IFR_I2C5>,
+				 <&infracfg CLK_IFR_AP_DMA>,
+				 <&infracfg CLK_IFR_I2C5_ARBITER>;
+			clock-names = "main", "dma", "arb";
+			clock-div = <5>;
+			#address-cells = <1>;
+			#size-cells = <0>;
 			status = "disabled";
 		};
 
