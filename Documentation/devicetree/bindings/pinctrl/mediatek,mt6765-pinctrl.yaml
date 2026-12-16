@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/pinctrl/mediatek,mt6765-pinctrl.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: MediaTek MT6765 Pin Controller
+
+maintainers:
+  - Alvaro Rojas <alvaro.rojas.delgado@gmail.com>
+
+description:
+  MediaTek MT6765 (Helio G25 / P35) pin controller, GPIO and EINT controller.
+
+properties:
+  compatible:
+    const: mediatek,mt6765-pinctrl
+
+  reg:
+    items:
+      - description: pin controller base (iocfg0)
+      - description: lt group IO (iocfg1)
+      - description: lm group IO (iocfg2)
+      - description: lb group IO (iocfg3)
+      - description: bl group IO (iocfg4)
+      - description: rr group IO (iocfg5)
+      - description: rb group IO (iocfg6)
+      - description: rt group IO (iocfg7)
+      - description: External Interrupt (EINT) controller base
+
+  reg-names:
+    items:
+      - const: iocfg0
+      - const: iocfg1
+      - const: iocfg2
+      - const: iocfg3
+      - const: iocfg4
+      - const: iocfg5
+      - const: iocfg6
+      - const: iocfg7
+      - const: eint
+
+  gpio-controller: true
+
+  '#gpio-cells':
+    const: 2
+
+  gpio-ranges:
+    maxItems: 1
+
+  gpio-line-names: true
+
+  interrupts:
+    maxItems: 1
+
+  interrupt-controller: true
+
+  '#interrupt-cells':
+    const: 2
+
+patternProperties:
+  '-pins$':
+    type: object
+    additionalProperties: false
+
+    patternProperties:
+      '^pins':
+        type: object
+        $ref: /schemas/pinctrl/pincfg-node.yaml#
+        additionalProperties: false
+
+        properties:
+          pinmux:
+            description:
+              Integer array representing GPIO pin number and mux setting.
+            $ref: /schemas/types.yaml#/definitions/uint32-array
+
+          drive-strength:
+            enum: [2, 4, 6, 8, 10, 12, 14, 16]
+
+          drive-strength-microamp:
+            enum: [125, 250, 500, 1000]
+
+          bias-pull-down: true
+          bias-pull-up: true
+          bias-disable: true
+          input-enable: true
+          input-disable: true
+          output-low: true
+          output-high: true
+          input-schmitt-enable: true
+          input-schmitt-disable: true
+
+        required:
+          - pinmux
+
+required:
+  - compatible
+  - reg
+  - reg-names
+  - gpio-controller
+  - '#gpio-cells'
+  - gpio-ranges
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/interrupt-controller/arm-gic.h>
+    #include <dt-bindings/interrupt-controller/irq.h>
+
+    pio: pinctrl@10005000 {
+        compatible = "mediatek,mt6765-pinctrl";
+        reg = <0x10005000 0x1000>,
+              <0x10002000 0x200>,
+              <0x10002200 0x200>,
+              <0x10002400 0x200>,
+              <0x10002600 0x200>,
+              <0x10002800 0x200>,
+              <0x10002a00 0x200>,
+              <0x10002c00 0x200>,
+              <0x1000b000 0x1000>;
+        reg-names = "iocfg0", "iocfg1", "iocfg2", "iocfg3",
+                    "iocfg4", "iocfg5", "iocfg6", "iocfg7",
+                    "eint";
+        gpio-controller;
+        #gpio-cells = <2>;
+        gpio-ranges = <&pio 0 0 180>;
+        interrupt-controller;
+        interrupts = <GIC_SPI 171 IRQ_TYPE_LEVEL_HIGH>;
+        #interrupt-cells = <2>;
+    };
