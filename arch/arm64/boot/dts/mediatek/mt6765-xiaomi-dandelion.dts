@@ -77,14 +77,8 @@
 			height = <1600>;
 			stride = <2944>;
 			format = "a8r8g8b8";
-			panel = <&panel>;
+			backlight = <&backlight>;
 		};
-	};
-
-	panel: panel {
-		width-mm = <68>;
-		height-mm = <151>;
-		backlight = <&backlight>;
 	};
 
 	/* 3 GiB; the bootloader passes what is usable. */
@@ -289,7 +283,6 @@
 		reg = <0>;
 		spi-max-frequency = <4000000>;
 		irq-gpios = <&pio 0 GPIO_ACTIVE_HIGH>;
-		reset-gpios = <&pio 174 GPIO_ACTIVE_LOW>;
 		firmware-name = "novatek/dandelion/novatek_ts_hlt_fw.bin";
 		novatek,spi-rd-fast-addr = <0x3f310>;
 		touchscreen-size-x = <720>;
