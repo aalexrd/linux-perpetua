@@ -44,6 +44,7 @@ static const char *const gab_chan_name[] = {
 struct gab {
 	struct power_supply *psy;
 	struct power_supply_desc psy_desc;
+	struct power_supply_battery_info *bat_info;
 	struct iio_channel *channel[GAB_MAX_CHAN_TYPE];
 	struct delayed_work bat_work;
 	int status;
@@ -107,6 +108,7 @@ static int gab_get_property(struct power_supply *psy,
 		enum power_supply_property psp, union power_supply_propval *val)
 {
 	struct gab *adc_bat = to_generic_bat(psy);
+	int ret, voltage_uv;
 
 	switch (psp) {
 	case POWER_SUPPLY_PROP_STATUS:
@@ -120,6 +122,15 @@ static int gab_get_property(struct power_supply *psy,
 		return gab_read_channel(adc_bat, GAB_POWER, &val->intval);
 	case POWER_SUPPLY_PROP_TEMP:
 		return gab_read_channel(adc_bat, GAB_TEMP, &val->intval);
+	case POWER_SUPPLY_PROP_CAPACITY:
+		if (!adc_bat->bat_info || !adc_bat->bat_info->ocv_table[0])
+			return -ENODATA;
+		ret = gab_read_channel(adc_bat, GAB_VOLTAGE, &voltage_uv);
+		if (ret < 0)
+			return ret;
+		val->intval = power_supply_batinfo_ocv2cap(adc_bat->bat_info,
+							   voltage_uv, 20);
+		return 0;
 	default:
 		return -EINVAL;
 	}
@@ -188,7 +199,7 @@ static int gab_probe(struct platform_device *pdev)
 	 */
 	properties = devm_kcalloc(&pdev->dev,
 				  ARRAY_SIZE(gab_props) +
-				  ARRAY_SIZE(gab_chan_name),
+				  ARRAY_SIZE(gab_chan_name) + 1,
 				  sizeof(*properties),
 				  GFP_KERNEL);
 	if (!properties)
@@ -225,6 +236,10 @@ static int gab_probe(struct platform_device *pdev)
 	if (!any)
 		return dev_err_probe(&pdev->dev, -ENODEV, "Failed to get any ADC channel\n");
 
+	if (adc_bat->channel[GAB_VOLTAGE] &&
+	    of_property_present(pdev->dev.of_node, "monitored-battery"))
+		properties[index++] = POWER_SUPPLY_PROP_CAPACITY;
+
 	/*
 	 * Total number of properties is equal to static properties
 	 * plus the dynamic properties.Some properties may not be set
@@ -237,6 +252,10 @@ static int gab_probe(struct platform_device *pdev)
 	adc_bat->psy = devm_power_supply_register(&pdev->dev, psy_desc, &psy_cfg);
 	if (IS_ERR(adc_bat->psy))
 		return dev_err_probe(&pdev->dev, PTR_ERR(adc_bat->psy), "Failed to register power-supply device\n");
+
+	if (adc_bat->channel[GAB_VOLTAGE] &&
+	    power_supply_get_battery_info(adc_bat->psy, &adc_bat->bat_info))
+		adc_bat->bat_info = NULL;
 
 	ret = devm_delayed_work_autocancel(&pdev->dev, &adc_bat->bat_work, gab_work);
 	if (ret)
