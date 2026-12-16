@@ -1763,6 +1763,7 @@ static int bq256xx_probe(struct i2c_client *client)
 }
 
 static const struct i2c_device_id bq256xx_i2c_ids[] = {
+	{ .name = "sgm41513", .driver_data = (kernel_ulong_t)&bq256xx_chip_info_tbl[BQ25601] },
 	{ .name = "bq25600", .driver_data = (kernel_ulong_t)&bq256xx_chip_info_tbl[BQ25600] },
 	{ .name = "bq25600d", .driver_data = (kernel_ulong_t)&bq256xx_chip_info_tbl[BQ25600D] },
 	{ .name = "bq25601", .driver_data = (kernel_ulong_t)&bq256xx_chip_info_tbl[BQ25601] },
@@ -1775,6 +1776,7 @@ static const struct i2c_device_id bq256xx_i2c_ids[] = {
 MODULE_DEVICE_TABLE(i2c, bq256xx_i2c_ids);
 
 static const struct of_device_id bq256xx_of_match[] = {
+	{ .compatible = "sgmicro,sgm41513", .data = &bq256xx_chip_info_tbl[BQ25601] },
 	{ .compatible = "ti,bq25600", .data = &bq256xx_chip_info_tbl[BQ25600] },
 	{ .compatible = "ti,bq25600d", .data = &bq256xx_chip_info_tbl[BQ25600D] },
 	{ .compatible = "ti,bq25601", .data = &bq256xx_chip_info_tbl[BQ25601] },

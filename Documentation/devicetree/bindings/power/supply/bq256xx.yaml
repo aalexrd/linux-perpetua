@@ -27,6 +27,7 @@ description: |
 properties:
   compatible:
     enum:
+      - sgmicro,sgm41513
       - ti,bq25600
       - ti,bq25601
       - ti,bq25600d
