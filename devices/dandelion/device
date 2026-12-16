@@ -1,0 +1,5 @@
+# Xiaomi Redmi 10A
+name='Xiaomi Redmi 10A'
+vendor=mediatek
+soc=mt6765
+boot=android-v2
