@@ -124,12 +124,12 @@
 
 		opp-900000000 {
 			opp-hz = /bits/ 64 <900000000>;
-			opp-microvolt = <600000>;
+			opp-microvolt = <675000>;
 		};
 
 		opp-1085000000 {
 			opp-hz = /bits/ 64 <1085000000>;
-			opp-microvolt = <643750>;
+			opp-microvolt = <675000>;
 		};
 
 		opp-1218000000 {
@@ -179,7 +179,7 @@
 
 		opp-400000000 {
 			opp-hz = /bits/ 64 <400000000>;
-			opp-microvolt = <600000>;
+			opp-microvolt = <675000>;
 		};
 
 		opp-643000000 {
@@ -341,7 +341,7 @@
 
 		mcucfg: syscon@10200000 {
 			compatible = "mediatek,mt6765-mcucfg", "syscon";
-			reg = <0 0x10200000 0 0x1000>;
+			reg = <0 0x10200000 0 0x800>;
 			#clock-cells = <1>;
 		};
 
