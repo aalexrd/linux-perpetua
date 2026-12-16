@@ -90,9 +90,9 @@
 	clock-frequency = <400000>;
 	status = "okay";
 
-	charger@6b {
-		compatible = "ti,bq25601";
-		reg = <0x6b>;
+	charger@1a {
+		compatible = "sgmicro,sgm41513";
+		reg = <0x1a>;
 		monitored-battery = <&bat>;
 		input-voltage-limit-microvolt = <4600000>;
 		input-current-limit-microamp = <2000000>;
@@ -232,7 +232,7 @@
 	touchscreen@0 {
 		compatible = "novatek,NVT-ts-spi";
 		reg = <0>;
-		spi-max-frequency = <9600000>;
+		spi-max-frequency = <4000000>;
 		irq-gpios = <&pio 0 GPIO_ACTIVE_HIGH>;
 		reset-gpios = <&pio 174 GPIO_ACTIVE_LOW>;
 		firmware-name = "novatek/dandelion/novatek_ts_hlt_fw.bin";
