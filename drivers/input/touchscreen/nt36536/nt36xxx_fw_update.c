@@ -421,53 +421,66 @@ static int32_t nvt_write_sram(const u8 *fwdata,
 	int32_t count = 0;
 
 	if (ts->hw_crc == HWCRC_LEN_2Bytes) {
+		struct spi_transfer *xfers;
+
+		xfers = kcalloc(96, sizeof(*xfers), GFP_KERNEL);
+		if (!xfers)
+			return -ENOMEM;
+
 		while (size) {
 			struct spi_message m;
-			struct spi_transfer xfers[6];
 			uint8_t *p = ts->xbuf;
-			uint32_t page_rem = 128U - (SRAM_addr & 0x7FU);
-			uint32_t page_len = min_t(uint32_t, size, page_rem);
 			int n = 0;
 
 			mutex_lock(&ts->xbuf_lock);
 			spi_message_init(&m);
-			memset(xfers, 0, sizeof(xfers));
+			memset(xfers, 0, 96 * sizeof(*xfers));
 
-			p[0] = SPI_WRITE_MASK(0xFF);
-			p[1] = (SRAM_addr >> 15) & 0xFF;
-			p[2] = (SRAM_addr >> 7) & 0xFF;
-			xfers[n].tx_buf = p;
-			xfers[n].len = 3;
-			xfers[n].cs_change = 1;
-			spi_message_add_tail(&xfers[n], &m);
-			n++;
-			p += 4;
+			while (size && n + 6 <= 96) {
+				uint32_t page_rem = 128U - (SRAM_addr & 0x7FU);
+				uint32_t page_len = min_t(uint32_t, size, page_rem);
 
-			while (page_len) {
-				uint32_t chunk = min_t(uint32_t, page_len, 31U);
-
-				p[0] = SPI_WRITE_MASK(SRAM_addr & 0x7F);
-				memcpy(p + 1, &fwdata[BIN_addr], chunk);
+				p[0] = SPI_WRITE_MASK(0xFF);
+				p[1] = (SRAM_addr >> 15) & 0xFF;
+				p[2] = (SRAM_addr >> 7) & 0xFF;
 				xfers[n].tx_buf = p;
-				xfers[n].len = chunk + 1;
-				xfers[n].cs_change = (page_len > chunk) ? 1 : 0;
+				xfers[n].len = 3;
+				xfers[n].cs_change = 1;
 				spi_message_add_tail(&xfers[n], &m);
 				n++;
-				p += 32;
+				p += 4;
 
-				SRAM_addr += chunk;
-				BIN_addr += chunk;
-				page_len -= chunk;
-				size -= chunk;
+				while (page_len) {
+					uint32_t chunk = min_t(uint32_t, page_len, 31U);
+
+					p[0] = SPI_WRITE_MASK(SRAM_addr & 0x7F);
+					memcpy(p + 1, &fwdata[BIN_addr], chunk);
+					xfers[n].tx_buf = p;
+					xfers[n].len = chunk + 1;
+					xfers[n].cs_change = 1;
+					spi_message_add_tail(&xfers[n], &m);
+					n++;
+					p += 32;
+
+					SRAM_addr += chunk;
+					BIN_addr += chunk;
+					page_len -= chunk;
+					size -= chunk;
+				}
 			}
+
+			if (n > 0)
+				xfers[n - 1].cs_change = 0;
 
 			ret = spi_sync(ts->client, &m);
 			mutex_unlock(&ts->xbuf_lock);
 			if (ret) {
 				NVT_ERR("page write to sram failed, ret = %d\n", ret);
+				kfree(xfers);
 				return ret;
 			}
 		}
+		kfree(xfers);
 		return 0;
 	}
 
@@ -1069,9 +1082,10 @@ int32_t nvt_update_firmware(const char *firmware_name)
 			(long) ktime_us_delta(end, start));
 
 	/* Get FW Info */
-	ret = nvt_get_fw_info();
-	if (ret) {
-		NVT_ERR("nvt_get_fw_info failed. (%d)\n", ret);
+	if (nvt_get_fw_info()) {
+		NVT_ERR("nvt_get_fw_info failed.\n");
+		if (!ts->abs_x_max || !ts->abs_y_max)
+			ret = -1;
 	}
 
 download_fail:

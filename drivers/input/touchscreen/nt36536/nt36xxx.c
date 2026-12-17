@@ -758,7 +758,7 @@ return:
 *******************************************************/
 int32_t nvt_get_fw_info(void)
 {
-	size_t info_len = (ts->hw_crc == HWCRC_LEN_2Bytes) ? 17 : 39;
+	size_t info_len = (ts->hw_crc == HWCRC_LEN_2Bytes) ? 13 : 39;
 	uint8_t buf[64] = {0};
 	uint32_t retry_count = 0;
 	int32_t ret = 0;
@@ -778,13 +778,15 @@ info_retry:
 			msleep(20);
 			goto info_retry;
 		} else {
-			ts->fw_ver = 0;
-			ts->x_num = TOUCH_DEFAULT_NUM_X;
-			ts->y_num = TOUCH_DEFAULT_NUM_Y;
-			ts->abs_x_max = TOUCH_DEFAULT_MAX_WIDTH;
-			ts->abs_y_max = TOUCH_DEFAULT_MAX_HEIGHT;
-			NVT_ERR("Set default fw_ver=%d, abs_x_max=%d, abs_y_max=%d!\n",
-					ts->fw_ver, ts->abs_x_max, ts->abs_y_max);
+			if (!ts->abs_x_max || !ts->abs_y_max) {
+				ts->fw_ver = 0;
+				ts->x_num = TOUCH_DEFAULT_NUM_X;
+				ts->y_num = TOUCH_DEFAULT_NUM_Y;
+				ts->abs_x_max = TOUCH_DEFAULT_MAX_WIDTH;
+				ts->abs_y_max = TOUCH_DEFAULT_MAX_HEIGHT;
+				NVT_ERR("Set default fw_ver=%d, abs_x_max=%d, abs_y_max=%d!\n",
+						ts->fw_ver, ts->abs_x_max, ts->abs_y_max);
+			}
 			ret = -1;
 			goto out;
 		}
@@ -2061,9 +2063,7 @@ static int32_t nvt_ts_resume(struct device *dev)
 	// please make sure display reset(RESX) sequence and mipi dsi cmds sent before this
 	if (ts->reset_gpio)
 		gpiod_set_value_cansleep(ts->reset_gpio, 0);
-	msleep(50);
-	nvt_eng_reset();
-	usleep_range(10000, 11000);
+	msleep(10);
 	if (nvt_update_firmware(ts->fw_name)) {
 		NVT_ERR("download firmware failed, ignore check fw state\n");
 	} else {
