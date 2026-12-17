@@ -422,7 +422,7 @@ static int32_t nvt_write_sram(const u8 *fwdata,
 
 	if (ts->hw_crc == HWCRC_LEN_2Bytes) {
 		while (size) {
-			uint32_t chunk = min_t(uint32_t, size, 31U);
+			uint32_t chunk = min_t(uint32_t, size, 15U);
 
 			chunk = min_t(uint32_t, chunk, 128U - (SRAM_addr & 0x7FU));
 			ret = nvt_set_page(SRAM_addr);
@@ -739,7 +739,7 @@ static void nvt_read_bld_hw_crc(void)
 	}
 
 	if (fw_entry && bin_map) {
-		uint8_t dbuf[9] = {0};
+		u8 dbuf[9] = {0};
 
 		nvt_set_page(bin_map[0].SRAM_addr);
 		buf[0] = bin_map[0].SRAM_addr & 0x7F;
@@ -756,7 +756,7 @@ static void nvt_read_bld_hw_crc(void)
 	}
 
 	if (ts->chip_ver_trim_addr) {
-		uint8_t tbuf[7] = {0};
+		u8 tbuf[7] = {0};
 
 		nvt_set_page(ts->chip_ver_trim_addr);
 		tbuf[0] = ts->chip_ver_trim_addr & 0x7F;
@@ -785,8 +785,6 @@ static int32_t nvt_download_firmware_hw_crc(void)
 
 	while (1) {
 		/* bootloader reset to reset MCU */
-		if (ts->hw_crc == HWCRC_LEN_2Bytes)
-			nvt_eng_reset();
 		nvt_bootloader_reset();
 
 		if (ts->hw_crc != HWCRC_LEN_2Bytes)
@@ -816,29 +814,8 @@ static int32_t nvt_download_firmware_hw_crc(void)
 			}
 		}
 
-		if (ts->hw_crc == HWCRC_LEN_2Bytes) {
-			if (fw_entry && bin_map) {
-				uint8_t sbuf[5] = {0};
-				uint8_t dbuf[9] = {0};
-
-				nvt_set_page(bin_map[0].SRAM_addr);
-				sbuf[0] = bin_map[0].SRAM_addr & 0x7F;
-				CTP_SPI_READ(ts->client, sbuf, 5);
-				if (memcmp(&sbuf[1], &fw_entry->data[bin_map[0].BIN_addr], 4))
-					NVT_ERR("pre-boot ilm[0..3]: bin = %*ph, sram = %*ph\n",
-						4, &fw_entry->data[bin_map[0].BIN_addr],
-						4, &sbuf[1]);
-
-				nvt_set_page(bin_map[1].SRAM_addr);
-				dbuf[0] = bin_map[1].SRAM_addr & 0x7F;
-				CTP_SPI_READ(ts->client, dbuf, 9);
-				if (memcmp(&dbuf[1], &fw_entry->data[bin_map[1].BIN_addr], 8))
-					NVT_ERR("pre-boot dlm[0..7]: bin = %*ph, sram = %*ph\n",
-						8, &fw_entry->data[bin_map[1].BIN_addr],
-						8, &dbuf[1]);
-			}
+		if (ts->hw_crc == HWCRC_LEN_2Bytes)
 			nvt_set_bld_hw_crc();
-		}
 
 		/* clear fw reset status & enable fw crc check */
 		nvt_fw_crc_enable();

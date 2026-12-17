@@ -1983,7 +1983,7 @@ static int32_t nvt_ts_suspend(struct device *dev)
 		ts->gesture = !nvt_cmd_store(NVT_CMD_GESTURE);
 		NVT_LOG("gesture mode %s\n", ts->gesture ? "on" : "failed");
 	} else {
-		uint8_t buf[2] = { EVENT_MAP_HOST_CMD, 0x11 };
+		u8 buf[2] = { EVENT_MAP_HOST_CMD, 0x11 };
 
 		ts->gesture = false;
 		nvt_set_page(ts->mmap->EVENT_BUF_ADDR);
@@ -2056,8 +2056,6 @@ static int32_t nvt_ts_resume(struct device *dev)
 	// please make sure display reset(RESX) sequence and mipi dsi cmds sent before this
 	if (ts->reset_gpio)
 		gpiod_set_value_cansleep(ts->reset_gpio, 0);
-	nvt_eng_reset();
-	usleep_range(10000, 11000);
 	if (nvt_update_firmware(ts->fw_name)) {
 		NVT_ERR("download firmware failed, ignore check fw state\n");
 	} else {
