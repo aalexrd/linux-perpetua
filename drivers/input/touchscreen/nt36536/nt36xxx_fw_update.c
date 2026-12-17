@@ -422,7 +422,7 @@ static int32_t nvt_write_sram(const u8 *fwdata,
 
 	if (ts->hw_crc == HWCRC_LEN_2Bytes) {
 		while (size) {
-			uint32_t chunk = min_t(uint32_t, size, 15U);
+			uint32_t chunk = min_t(uint32_t, size, 31U);
 
 			chunk = min_t(uint32_t, chunk, 128U - (SRAM_addr & 0x7FU));
 			ret = nvt_set_page(SRAM_addr);
@@ -765,6 +765,92 @@ static void nvt_read_bld_hw_crc(void)
 			ts->chip_ver_trim_addr, 6, &tbuf[1]);
 	}
 
+	{
+		u32 ilm_des = 0, dlm_des = 0;
+		u16 ilm_len = 0, dlm_len = 0;
+		u8 dma_en = 0, dma_flg = 0;
+
+		nvt_set_page(ts->mmap->ILM_DES_ADDR);
+		buf[0] = ts->mmap->ILM_DES_ADDR & 0x7F;
+		CTP_SPI_READ(ts->client, buf, 4);
+		ilm_des = buf[1] | (buf[2] << 8) | (buf[3] << 16);
+
+		nvt_set_page(ts->mmap->ILM_LENGTH_ADDR);
+		buf[0] = ts->mmap->ILM_LENGTH_ADDR & 0x7F;
+		CTP_SPI_READ(ts->client, buf, 3);
+		ilm_len = buf[1] | (buf[2] << 8);
+
+		nvt_set_page(ts->mmap->DLM_DES_ADDR);
+		buf[0] = ts->mmap->DLM_DES_ADDR & 0x7F;
+		CTP_SPI_READ(ts->client, buf, 4);
+		dlm_des = buf[1] | (buf[2] << 8) | (buf[3] << 16);
+
+		nvt_set_page(ts->mmap->DLM_LENGTH_ADDR);
+		buf[0] = ts->mmap->DLM_LENGTH_ADDR & 0x7F;
+		CTP_SPI_READ(ts->client, buf, 3);
+		dlm_len = buf[1] | (buf[2] << 8);
+
+		nvt_set_page(ts->mmap->DMA_CRC_EN_ADDR);
+		buf[0] = ts->mmap->DMA_CRC_EN_ADDR & 0x7F;
+		CTP_SPI_READ(ts->client, buf, 2);
+		dma_en = buf[1];
+
+		nvt_set_page(ts->mmap->DMA_CRC_FLAG_ADDR);
+		buf[0] = ts->mmap->DMA_CRC_FLAG_ADDR & 0x7F;
+		CTP_SPI_READ(ts->client, buf, 2);
+		dma_flg = buf[1];
+
+		NVT_ERR("bld_regs: ilm=0x%06x/0x%04x dlm=0x%06x/0x%04x dma=0x%02x/0x%02x\n",
+			ilm_des, ilm_len, dlm_des, dlm_len, dma_en, dma_flg);
+	}
+
+	if (fw_entry && bin_map && bin_map[1].size) {
+		u32 total = bin_map[1].size + 1;
+		u32 off = 0, mismatches = 0;
+		int first_off = -1;
+		u8 first_bin = 0, first_sram = 0;
+		u8 cmp_bin[8] = {0}, cmp_sram[8] = {0};
+		u32 cmp_len = 0;
+
+		while (off < total) {
+			u32 addr = bin_map[1].SRAM_addr + off;
+			u32 chunk = min_t(u32, total - off, 16U);
+			u8 rbuf[17] = {0};
+			u32 j;
+
+			chunk = min_t(u32, chunk, 128U - (addr & 0x7FU));
+			nvt_set_page(addr);
+			rbuf[0] = addr & 0x7F;
+			CTP_SPI_READ(ts->client, rbuf, chunk + 1);
+			for (j = 0; j < chunk; j++) {
+				u8 b = fw_entry->data[bin_map[1].BIN_addr + off + j];
+				u8 s = rbuf[1 + j];
+
+				if (b != s) {
+					if (first_off < 0) {
+						first_off = off + j;
+						first_bin = b;
+						first_sram = s;
+					}
+					mismatches++;
+				}
+				if (first_off >= 0 && cmp_len < 8 &&
+				    (off + j) >= (u32)first_off) {
+					cmp_bin[cmp_len] = b;
+					cmp_sram[cmp_len] = s;
+					cmp_len++;
+				}
+			}
+			off += chunk;
+		}
+		NVT_ERR("dlm verify: total=%u mismatches=%u first_off=%d bin=0x%02x sram=0x%02x\n",
+			total, mismatches, first_off, first_bin, first_sram);
+		if (mismatches > 0 && cmp_len > 0)
+			NVT_ERR("dlm mismatch[%d..%d]: bin=%*ph sram=%*ph\n",
+				first_off, first_off + (int)cmp_len - 1,
+				cmp_len, cmp_bin, cmp_len, cmp_sram);
+	}
+
 	return;
 }
 
@@ -785,6 +871,8 @@ static int32_t nvt_download_firmware_hw_crc(void)
 
 	while (1) {
 		/* bootloader reset to reset MCU */
+		if (ts->hw_crc == HWCRC_LEN_2Bytes)
+			nvt_eng_reset();
 		nvt_bootloader_reset();
 
 		if (ts->hw_crc != HWCRC_LEN_2Bytes)
