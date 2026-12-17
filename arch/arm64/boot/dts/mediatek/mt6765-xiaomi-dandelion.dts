@@ -311,7 +311,9 @@
 		compatible = "novatek,NVT-ts-spi";
 		reg = <0>;
 		spi-max-frequency = <4000000>;
+		spi-cs-setup-delay-ns = <100>;
 		irq-gpios = <&pio 0 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&pio 174 GPIO_ACTIVE_LOW>;
 		firmware-name = "novatek/dandelion/novatek_ts_hlt_fw.bin";
 		novatek,spi-rd-fast-addr = <0x3f310>;
 		panel = <&panel>;

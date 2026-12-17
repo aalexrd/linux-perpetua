@@ -1974,13 +1974,17 @@ static int32_t nvt_ts_suspend(struct device *dev)
 
 	bTouchIsAwake = 0;
 
-	/*
-	 * The panel stays powered while blanked, and the controller in it with
-	 * it: it waits for a double tap, not for the stylus.
-	 */
-	nvt_set_pen_type(false);
-	ts->gesture = !nvt_cmd_store(NVT_CMD_GESTURE);
-	NVT_LOG("gesture mode %s\n", ts->gesture ? "on" : "failed");
+	if (device_may_wakeup(dev)) {
+		/*
+		 * The panel stays powered while blanked, and the controller in it with
+		 * it: it waits for a double tap, not for the stylus.
+		 */
+		nvt_set_pen_type(false);
+		ts->gesture = !nvt_cmd_store(NVT_CMD_GESTURE);
+		NVT_LOG("gesture mode %s\n", ts->gesture ? "on" : "failed");
+	} else {
+		ts->gesture = false;
+	}
 	mutex_unlock(&ts->lock);
 
 	/* release all touches */
@@ -2046,6 +2050,12 @@ static int32_t nvt_ts_resume(struct device *dev)
 	ts->ic_state = NVT_IC_RESUME_IN;
 
 	// please make sure display reset(RESX) sequence and mipi dsi cmds sent before this
+	if (ts->reset_gpio) {
+		gpiod_set_value_cansleep(ts->reset_gpio, 1);
+		usleep_range(10000, 11000);
+		gpiod_set_value_cansleep(ts->reset_gpio, 0);
+		usleep_range(10000, 11000);
+	}
 	nvt_eng_reset();
 	usleep_range(10000, 11000);
 	if (nvt_update_firmware(ts->fw_name)) {
@@ -2053,9 +2063,8 @@ static int32_t nvt_ts_resume(struct device *dev)
 	} else {
 		nvt_check_fw_reset_state(RESET_STATE_REK);
 		nvt_apply_pen_type();
+		nvt_irq_enable(true);
 	}
-
-	nvt_irq_enable(true);
 
 	bTouchIsAwake = 1;
 

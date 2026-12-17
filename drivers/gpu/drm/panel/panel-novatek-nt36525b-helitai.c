@@ -99,7 +99,7 @@ static int nt36525b_helitai_prepare(struct drm_panel *panel)
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xFF, 0x10);
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xFB, 0x01);
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x35, 0x00);
-	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x51, 0x05, 0xc2);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x51, 0x00, 0x00);
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x53, 0x2C);
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x55, 0x00);
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x68, 0x02, 0x01);
