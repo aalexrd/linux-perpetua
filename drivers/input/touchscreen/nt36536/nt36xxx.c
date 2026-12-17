@@ -2061,13 +2061,12 @@ static int32_t nvt_ts_resume(struct device *dev)
 	if (ts->reset_gpio)
 		gpiod_set_value_cansleep(ts->reset_gpio, 0);
 	msleep(50);
-	nvt_eng_reset();
-	usleep_range(10000, 11000);
 	if (nvt_update_firmware(ts->fw_name)) {
 		NVT_ERR("download firmware failed, ignore check fw state\n");
 	} else {
 		nvt_check_fw_reset_state(RESET_STATE_REK);
 		nvt_apply_pen_type();
+		dev_info(&ts->client->dev, "resume firmware loaded\n");
 		nvt_irq_enable(true);
 	}
 

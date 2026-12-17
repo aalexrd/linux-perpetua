@@ -871,8 +871,6 @@ static int32_t nvt_download_firmware_hw_crc(void)
 
 	while (1) {
 		/* bootloader reset to reset MCU */
-		if (ts->hw_crc == HWCRC_LEN_2Bytes)
-			nvt_eng_reset();
 		nvt_bootloader_reset();
 
 		if (ts->hw_crc != HWCRC_LEN_2Bytes)
