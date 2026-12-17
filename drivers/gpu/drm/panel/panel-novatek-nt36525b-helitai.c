@@ -44,22 +44,28 @@ static const struct drm_display_mode nt36525b_helitai_mode = {
 	.height_mm = 151,
 };
 
-static int nt36525b_helitai_bl_update_status(struct backlight_device *bl)
+static int nt36525b_helitai_set_bl(struct nt36525b_helitai *ctx, u16 brightness)
 {
-	struct nt36525b_helitai *ctx = bl_get_data(bl);
-	u16 brightness = backlight_get_brightness(bl);
 	u8 payload[2] = { (brightness >> 8) & 0x07, brightness & 0xff };
 	int ret;
 
-	if (ctx->bl_en_gpio)
-		gpiod_set_value_cansleep(ctx->bl_en_gpio, brightness > 0);
+	if (brightness > 0 && ctx->bl_en_gpio)
+		gpiod_set_value_cansleep(ctx->bl_en_gpio, 1);
 
 	ret = mipi_dsi_dcs_write(ctx->dsi, MIPI_DCS_SET_DISPLAY_BRIGHTNESS,
 				 payload, sizeof(payload));
-	if (ret < 0)
-		return ret;
 
-	return 0;
+	if (brightness == 0 && ctx->bl_en_gpio)
+		gpiod_set_value_cansleep(ctx->bl_en_gpio, 0);
+
+	return ret < 0 ? ret : 0;
+}
+
+static int nt36525b_helitai_bl_update_status(struct backlight_device *bl)
+{
+	struct nt36525b_helitai *ctx = bl_get_data(bl);
+
+	return nt36525b_helitai_set_bl(ctx, backlight_get_brightness(bl));
 }
 
 static const struct backlight_ops nt36525b_helitai_bl_ops = {
@@ -118,6 +124,20 @@ static int nt36525b_helitai_unprepare(struct drm_panel *panel)
 	return dsi_ctx.accum_err;
 }
 
+static int nt36525b_helitai_enable(struct drm_panel *panel)
+{
+	struct nt36525b_helitai *ctx = to_nt36525b_helitai(panel);
+
+	return nt36525b_helitai_set_bl(ctx, backlight_get_brightness(ctx->backlight));
+}
+
+static int nt36525b_helitai_disable(struct drm_panel *panel)
+{
+	struct nt36525b_helitai *ctx = to_nt36525b_helitai(panel);
+
+	return nt36525b_helitai_set_bl(ctx, 0);
+}
+
 static int nt36525b_helitai_get_modes(struct drm_panel *panel,
 				      struct drm_connector *connector)
 {
@@ -127,6 +147,8 @@ static int nt36525b_helitai_get_modes(struct drm_panel *panel,
 
 static const struct drm_panel_funcs nt36525b_helitai_funcs = {
 	.prepare = nt36525b_helitai_prepare,
+	.enable = nt36525b_helitai_enable,
+	.disable = nt36525b_helitai_disable,
 	.unprepare = nt36525b_helitai_unprepare,
 	.get_modes = nt36525b_helitai_get_modes,
 };

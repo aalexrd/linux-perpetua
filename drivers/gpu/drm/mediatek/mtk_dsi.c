@@ -1153,6 +1153,7 @@ static ssize_t mtk_dsi_host_transfer(struct mipi_dsi_host *host,
 		}
 
 		writel(vm_con, dsi->regs + dsi->driver_data->reg_vm_cmd_off);
+		mtk_dsi_mask(dsi, DSI_START, BIT(16), 0);
 		mtk_dsi_mask(dsi, DSI_START, BIT(16), BIT(16));
 		return msg->tx_len;
 	}

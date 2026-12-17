@@ -2046,6 +2046,8 @@ static int32_t nvt_ts_resume(struct device *dev)
 	ts->ic_state = NVT_IC_RESUME_IN;
 
 	// please make sure display reset(RESX) sequence and mipi dsi cmds sent before this
+	nvt_eng_reset();
+	usleep_range(10000, 11000);
 	if (nvt_update_firmware(ts->fw_name)) {
 		NVT_ERR("download firmware failed, ignore check fw state\n");
 	} else {
