@@ -422,7 +422,7 @@ static int32_t nvt_write_sram(const u8 *fwdata,
 
 	if (ts->hw_crc == HWCRC_LEN_2Bytes) {
 		while (size) {
-			uint32_t chunk = min_t(uint32_t, size, 31U);
+			uint32_t chunk = min_t(uint32_t, size, 15U);
 
 			chunk = min_t(uint32_t, chunk, 128U - (SRAM_addr & 0x7FU));
 			ret = nvt_set_page(SRAM_addr);
@@ -871,6 +871,8 @@ static int32_t nvt_download_firmware_hw_crc(void)
 
 	while (1) {
 		/* bootloader reset to reset MCU */
+		if (ts->hw_crc == HWCRC_LEN_2Bytes)
+			nvt_eng_reset();
 		nvt_bootloader_reset();
 
 		if (ts->hw_crc != HWCRC_LEN_2Bytes)

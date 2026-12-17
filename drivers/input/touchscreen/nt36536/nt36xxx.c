@@ -1178,6 +1178,7 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
 
 	/* ESD protect by FW handshake */
 	if (nvt_fw_recovery(fw_state)) {
+		dev_err_ratelimited(&ts->client->dev, "fw_recovery: pt=%*ph fw=%*ph\n", 6, point_data + 1, 6, fw_state + 1);
 		goto XFER_ERROR;
 	}
 
@@ -2061,6 +2062,8 @@ static int32_t nvt_ts_resume(struct device *dev)
 	if (ts->reset_gpio)
 		gpiod_set_value_cansleep(ts->reset_gpio, 0);
 	msleep(50);
+	nvt_eng_reset();
+	usleep_range(10000, 11000);
 	if (nvt_update_firmware(ts->fw_name)) {
 		NVT_ERR("download firmware failed, ignore check fw state\n");
 	} else {
