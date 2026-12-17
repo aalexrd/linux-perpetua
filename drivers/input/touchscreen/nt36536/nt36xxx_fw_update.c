@@ -391,7 +391,7 @@ invalid:
 
 request_fail:
 		retry++;
-		if(unlikely(retry > 2)) {
+		if (unlikely(retry > 5)) {
 			NVT_ERR("error, retry=%d\n", retry);
 			break;
 		}
@@ -921,7 +921,7 @@ static int32_t nvt_download_firmware_hw_crc(void)
 
 fail:
 		retry++;
-		if(unlikely(retry > 2)) {
+		if (unlikely(retry > 5)) {
 			NVT_ERR("error, retry=%d\n", retry);
 			nvt_read_bld_hw_crc();
 			break;
@@ -986,7 +986,7 @@ static int32_t nvt_download_firmware(void)
 
 fail:
 		retry++;
-		if(unlikely(retry > 2)) {
+		if (unlikely(retry > 5)) {
 			NVT_ERR("error, retry=%d\n", retry);
 			break;
 		}

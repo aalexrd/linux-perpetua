@@ -772,9 +772,10 @@ info_retry:
 	CTP_SPI_READ(ts->client, buf, info_len);
 	if ((buf[1] + buf[2]) != 0xFF) {
 		NVT_ERR("FW info is broken! fw_ver=0x%02X, ~fw_ver=0x%02X\n", buf[1], buf[2]);
-		if (retry_count < 3) {
+		if (retry_count < 5) {
 			retry_count++;
 			NVT_ERR("retry_count=%d\n", retry_count);
+			msleep(20);
 			goto info_retry;
 		} else {
 			ts->fw_ver = 0;
