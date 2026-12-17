@@ -955,9 +955,13 @@ static int32_t nvt_download_firmware_hw_crc(void)
 		if (ret) {
 			NVT_ERR("nvt_check_fw_reset_state failed. (%d)\n", ret);
 			goto fail;
-		} else {
-			break;
 		}
+		ret = nvt_get_fw_info();
+		if (ret) {
+			NVT_ERR("nvt_get_fw_info failed after init. (%d)\n", ret);
+			goto fail;
+		}
+		break;
 
 fail:
 		retry++;
@@ -1082,10 +1086,10 @@ int32_t nvt_update_firmware(const char *firmware_name)
 			(long) ktime_us_delta(end, start));
 
 	/* Get FW Info */
-	if (nvt_get_fw_info()) {
-		NVT_ERR("nvt_get_fw_info failed.\n");
-		if (!ts->abs_x_max || !ts->abs_y_max)
-			ret = -1;
+	if (!ts->hw_crc) {
+		ret = nvt_get_fw_info();
+		if (ret)
+			NVT_ERR("nvt_get_fw_info failed. (%d)\n", ret);
 	}
 
 download_fail:

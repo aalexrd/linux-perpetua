@@ -772,7 +772,7 @@ info_retry:
 	CTP_SPI_READ(ts->client, buf, info_len);
 	if ((buf[1] + buf[2]) != 0xFF) {
 		NVT_ERR("FW info is broken! fw_ver=0x%02X, ~fw_ver=0x%02X\n", buf[1], buf[2]);
-		if (retry_count < 5) {
+		if (retry_count < 3) {
 			retry_count++;
 			NVT_ERR("retry_count=%d\n", retry_count);
 			msleep(20);
@@ -1108,7 +1108,6 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
 {
 	int32_t ret = -1;
 	uint8_t point_data[POINT_DATA_LEN + 1 + DUMMY_BYTES];
-	uint8_t fw_state[7];
 	uint32_t position = 0;
 	uint32_t input_x = 0;
 	uint32_t input_y = 0;
@@ -1152,17 +1151,11 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
 		goto XFER_ERROR;
 	}
 
-	fw_state[0] = 0x00;
-	ret = CTP_SPI_READ(ts->client, fw_state, 7);
-	if (ret < 0) {
-		NVT_ERR("CTP_SPI_READ failed.(%d)\n", ret);
-		goto XFER_ERROR;
-	}
 #if NVT_TOUCH_WDT_RECOVERY
 	/* ESD protect by WDT */
-	if (nvt_wdt_fw_recovery(fw_state)) {
-		NVT_ERR("Recover for fw reset, %02X\n", fw_state[1]);
-		if (fw_state[1] == 0xFE) {
+	if (nvt_wdt_fw_recovery(point_data)) {
+		NVT_ERR("Recover for fw reset, %02X\n", point_data[1]);
+		if (point_data[1] == 0xFE) {
 			nvt_sw_reset_idle();
 		}
 		nvt_read_fw_history(ts->mmap->MMAP_HISTORY_EVENT0);
@@ -1179,8 +1172,8 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
 #endif /* #if NVT_TOUCH_WDT_RECOVERY */
 
 	/* ESD protect by FW handshake */
-	if (nvt_fw_recovery(fw_state)) {
-		dev_err_ratelimited(&ts->client->dev, "fw_recovery: pt=%*ph fw=%*ph\n", 6, point_data + 1, 6, fw_state + 1);
+	if (nvt_fw_recovery(point_data)) {
+		dev_err_ratelimited(&ts->client->dev, "fw_recovery: pt=%*ph\n", 6, point_data + 1);
 		goto XFER_ERROR;
 	}
 
@@ -2069,6 +2062,7 @@ static int32_t nvt_ts_resume(struct device *dev)
 	} else {
 		nvt_check_fw_reset_state(RESET_STATE_REK);
 		nvt_apply_pen_type();
+		nvt_set_page(ts->mmap->EVENT_BUF_ADDR);
 		dev_info(&ts->client->dev, "resume firmware loaded\n");
 		nvt_irq_enable(true);
 	}
