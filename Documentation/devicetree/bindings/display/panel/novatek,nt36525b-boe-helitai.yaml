@@ -23,6 +23,9 @@ properties:
     description: GPIO controlling the external LCD backlight enable pin.
     maxItems: 1
 
+  avdd-supply: true
+  avee-supply: true
+
   port: true
 
 required:
