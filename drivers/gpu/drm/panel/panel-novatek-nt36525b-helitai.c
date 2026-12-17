@@ -19,6 +19,7 @@
 struct nt36525b_helitai {
 	struct drm_panel panel;
 	struct mipi_dsi_device *dsi;
+	struct gpio_desc *reset_gpio;
 	struct gpio_desc *bl_en_gpio;
 	struct backlight_device *backlight;
 };
@@ -47,9 +48,16 @@ static int nt36525b_helitai_bl_update_status(struct backlight_device *bl)
 {
 	struct nt36525b_helitai *ctx = bl_get_data(bl);
 	u16 brightness = backlight_get_brightness(bl);
+	u8 payload[2] = { (brightness >> 8) & 0x07, brightness & 0xff };
+	int ret;
 
 	if (ctx->bl_en_gpio)
 		gpiod_set_value_cansleep(ctx->bl_en_gpio, brightness > 0);
+
+	ret = mipi_dsi_dcs_write(ctx->dsi, MIPI_DCS_SET_DISPLAY_BRIGHTNESS,
+				 payload, sizeof(payload));
+	if (ret < 0)
+		return ret;
 
 	return 0;
 }
@@ -62,16 +70,37 @@ static int nt36525b_helitai_prepare(struct drm_panel *panel)
 {
 	struct nt36525b_helitai *ctx = to_nt36525b_helitai(panel);
 	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
-	static const u8 bl_init[2] = { 0x05, 0xc2 };
 
-	mipi_dsi_dcs_exit_sleep_mode_multi(&dsi_ctx);
-	mipi_dsi_msleep(&dsi_ctx, 120);
-	mipi_dsi_dcs_write_buffer_multi(&dsi_ctx,
-					(const u8[]){ MIPI_DCS_SET_DISPLAY_BRIGHTNESS,
-						      bl_init[0], bl_init[1] },
-					3);
+	if (ctx->reset_gpio) {
+		gpiod_set_value_cansleep(ctx->reset_gpio, 1);
+		usleep_range(10000, 11000);
+		gpiod_set_value_cansleep(ctx->reset_gpio, 0);
+		usleep_range(10000, 11000);
+		gpiod_set_value_cansleep(ctx->reset_gpio, 1);
+		usleep_range(10000, 11000);
+		gpiod_set_value_cansleep(ctx->reset_gpio, 0);
+		usleep_range(10000, 11000);
+	}
+
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xFF, 0x23);
+	mipi_dsi_msleep(&dsi_ctx, 1);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xFB, 0x01);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x00, 0x68);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x07, 0x00);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x08, 0x01);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x09, 0x00);
+
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xFF, 0x10);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xFB, 0x01);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x35, 0x00);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x51, 0x05, 0xc2);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x53, 0x2C);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x55, 0x00);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0x68, 0x02, 0x01);
+
 	mipi_dsi_dcs_set_display_on_multi(&dsi_ctx);
-	mipi_dsi_msleep(&dsi_ctx, 20);
+	mipi_dsi_dcs_exit_sleep_mode_multi(&dsi_ctx);
+	mipi_dsi_msleep(&dsi_ctx, 100);
 
 	return dsi_ctx.accum_err;
 }
@@ -82,9 +111,9 @@ static int nt36525b_helitai_unprepare(struct drm_panel *panel)
 	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
 
 	mipi_dsi_dcs_set_display_off_multi(&dsi_ctx);
-	mipi_dsi_msleep(&dsi_ctx, 20);
+	mipi_dsi_msleep(&dsi_ctx, 2);
 	mipi_dsi_dcs_enter_sleep_mode_multi(&dsi_ctx);
-	mipi_dsi_msleep(&dsi_ctx, 120);
+	mipi_dsi_msleep(&dsi_ctx, 145);
 
 	return dsi_ctx.accum_err;
 }
@@ -121,6 +150,11 @@ static int nt36525b_helitai_probe(struct mipi_dsi_device *dsi)
 
 	ctx->dsi = dsi;
 	mipi_dsi_set_drvdata(dsi, ctx);
+
+	ctx->reset_gpio = devm_gpiod_get_optional(dev, "reset", GPIOD_OUT_LOW);
+	if (IS_ERR(ctx->reset_gpio))
+		return dev_err_probe(dev, PTR_ERR(ctx->reset_gpio),
+				     "Failed to get reset GPIO\n");
 
 	ctx->bl_en_gpio = devm_gpiod_get_optional(dev, "bl-enable",
 						  GPIOD_OUT_HIGH);

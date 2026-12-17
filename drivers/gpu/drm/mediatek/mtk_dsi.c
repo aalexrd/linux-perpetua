@@ -737,6 +737,7 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
 		       dsi->regs + dsi->driver_data->reg_shadow_dbg_off);
 
 	mtk_dsi_reset_engine(dsi);
+	mtk_dsi_set_cmd_mode(dsi);
 	mtk_dsi_phy_timconfig(dsi);
 
 	mtk_dsi_ps_control(dsi, true);
@@ -1135,6 +1136,27 @@ static ssize_t mtk_dsi_host_transfer(struct mipi_dsi_host *host,
 	int ret, i;
 
 	dsi_mode = readl(dsi->regs + DSI_MODE_CTRL);
+	if ((dsi_mode & MODE) && !msg->rx_len && msg->tx_len > 0 && msg->tx_len <= 4) {
+		const u8 *tx = msg->tx_buf;
+		u32 vm_con = VM_CMD_EN | TS_VFP_EN | ((u32)msg->type << 8);
+		u32 data0 = 0;
+
+		for (i = 0; i < msg->tx_len; i++)
+			data0 |= (u32)tx[i] << (8 * i);
+
+		if (msg->tx_len > 2) {
+			vm_con |= BIT(1) | ((u32)msg->tx_len << 16);
+			writel(data0, dsi->regs + dsi->driver_data->reg_vm_cmd_off + 4);
+		} else {
+			vm_con |= ((u32)tx[0] << 16) |
+				  (msg->tx_len > 1 ? ((u32)tx[1] << 24) : 0);
+		}
+
+		writel(vm_con, dsi->regs + dsi->driver_data->reg_vm_cmd_off);
+		mtk_dsi_mask(dsi, DSI_START, BIT(16), BIT(16));
+		return msg->tx_len;
+	}
+
 	if (dsi_mode & MODE) {
 		mtk_dsi_stop(dsi);
 		ret = mtk_dsi_switch_to_cmd_mode(dsi, VM_DONE_INT_FLAG, 500);
