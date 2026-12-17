@@ -47,16 +47,9 @@ static int nt36525b_helitai_bl_update_status(struct backlight_device *bl)
 {
 	struct nt36525b_helitai *ctx = bl_get_data(bl);
 	u16 brightness = backlight_get_brightness(bl);
-	u8 payload[2] = { (brightness >> 8) & 0x07, brightness & 0xff };
-	int ret;
 
 	if (ctx->bl_en_gpio)
 		gpiod_set_value_cansleep(ctx->bl_en_gpio, brightness > 0);
-
-	ret = mipi_dsi_dcs_write(ctx->dsi, MIPI_DCS_SET_DISPLAY_BRIGHTNESS,
-				 payload, sizeof(payload));
-	if (ret < 0)
-		return ret;
 
 	return 0;
 }
@@ -65,20 +58,25 @@ static const struct backlight_ops nt36525b_helitai_bl_ops = {
 	.update_status = nt36525b_helitai_bl_update_status,
 };
 
-static int nt36525b_helitai_enable(struct drm_panel *panel)
+static int nt36525b_helitai_prepare(struct drm_panel *panel)
 {
 	struct nt36525b_helitai *ctx = to_nt36525b_helitai(panel);
 	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
+	static const u8 bl_init[2] = { 0x05, 0xc2 };
 
 	mipi_dsi_dcs_exit_sleep_mode_multi(&dsi_ctx);
 	mipi_dsi_msleep(&dsi_ctx, 120);
+	mipi_dsi_dcs_write_buffer_multi(&dsi_ctx,
+					(const u8[]){ MIPI_DCS_SET_DISPLAY_BRIGHTNESS,
+						      bl_init[0], bl_init[1] },
+					3);
 	mipi_dsi_dcs_set_display_on_multi(&dsi_ctx);
 	mipi_dsi_msleep(&dsi_ctx, 20);
 
 	return dsi_ctx.accum_err;
 }
 
-static int nt36525b_helitai_disable(struct drm_panel *panel)
+static int nt36525b_helitai_unprepare(struct drm_panel *panel)
 {
 	struct nt36525b_helitai *ctx = to_nt36525b_helitai(panel);
 	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
@@ -99,8 +97,8 @@ static int nt36525b_helitai_get_modes(struct drm_panel *panel,
 }
 
 static const struct drm_panel_funcs nt36525b_helitai_funcs = {
-	.enable = nt36525b_helitai_enable,
-	.disable = nt36525b_helitai_disable,
+	.prepare = nt36525b_helitai_prepare,
+	.unprepare = nt36525b_helitai_unprepare,
 	.get_modes = nt36525b_helitai_get_modes,
 };
 
