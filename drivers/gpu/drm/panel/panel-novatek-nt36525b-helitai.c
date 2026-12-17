@@ -9,6 +9,7 @@
 #include <linux/gpio/consumer.h>
 #include <linux/module.h>
 #include <linux/of.h>
+#include <linux/regulator/consumer.h>
 
 #include <drm/drm_mipi_dsi.h>
 #include <drm/drm_modes.h>
@@ -19,6 +20,8 @@
 struct nt36525b_helitai {
 	struct drm_panel panel;
 	struct mipi_dsi_device *dsi;
+	struct regulator *avdd;
+	struct regulator *avee;
 	struct gpio_desc *reset_gpio;
 	struct gpio_desc *bl_en_gpio;
 	struct backlight_device *backlight;
@@ -76,6 +79,19 @@ static int nt36525b_helitai_prepare(struct drm_panel *panel)
 {
 	struct nt36525b_helitai *ctx = to_nt36525b_helitai(panel);
 	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
+	int ret;
+
+	ret = regulator_enable(ctx->avdd);
+	if (ret < 0)
+		return ret;
+	usleep_range(2000, 3000);
+
+	ret = regulator_enable(ctx->avee);
+	if (ret < 0) {
+		regulator_disable(ctx->avdd);
+		return ret;
+	}
+	usleep_range(11000, 12000);
 
 	if (ctx->reset_gpio) {
 		gpiod_set_value_cansleep(ctx->reset_gpio, 1);
@@ -124,6 +140,12 @@ static int nt36525b_helitai_unprepare(struct drm_panel *panel)
 
 	if (ctx->reset_gpio)
 		gpiod_set_value_cansleep(ctx->reset_gpio, 1);
+
+	usleep_range(5000, 6000);
+	regulator_disable(ctx->avee);
+	usleep_range(2000, 3000);
+	regulator_disable(ctx->avdd);
+	usleep_range(5000, 6000);
 
 	return dsi_ctx.accum_err;
 }
@@ -176,6 +198,16 @@ static int nt36525b_helitai_probe(struct mipi_dsi_device *dsi)
 
 	ctx->dsi = dsi;
 	mipi_dsi_set_drvdata(dsi, ctx);
+
+	ctx->avdd = devm_regulator_get(dev, "avdd");
+	if (IS_ERR(ctx->avdd))
+		return dev_err_probe(dev, PTR_ERR(ctx->avdd),
+				     "Failed to get avdd regulator\n");
+
+	ctx->avee = devm_regulator_get(dev, "avee");
+	if (IS_ERR(ctx->avee))
+		return dev_err_probe(dev, PTR_ERR(ctx->avee),
+				     "Failed to get avee regulator\n");
 
 	ctx->reset_gpio = devm_gpiod_get_optional(dev, "reset", GPIOD_OUT_LOW);
 	if (IS_ERR(ctx->reset_gpio))

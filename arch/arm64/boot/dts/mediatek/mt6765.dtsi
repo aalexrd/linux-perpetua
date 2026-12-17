@@ -372,6 +372,21 @@
 			status = "disabled";
 		};
 
+		i2c6: i2c@1100d000 {
+			compatible = "mediatek,mt6765-i2c",
+				     "mediatek,mt8183-i2c";
+			reg = <0 0x1100d000 0 0x1000>,
+			      <0 0x11000600 0 0x80>;
+			interrupts = <GIC_SPI 131 IRQ_TYPE_LEVEL_LOW>;
+			clocks = <&infracfg CLK_IFR_I2C6>,
+				 <&infracfg CLK_IFR_AP_DMA>;
+			clock-names = "main", "dma";
+			clock-div = <5>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
 		spi3: spi@11013000 {
 			compatible = "mediatek,mt6765-spi";
 			reg = <0 0x11013000 0 0x1000>;

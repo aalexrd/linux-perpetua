@@ -171,6 +171,34 @@
 	};
 };
 
+&i2c6 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c6_pins>;
+	clock-frequency = <400000>;
+	status = "okay";
+
+	tps65132@3e {
+		compatible = "ti,tps65132";
+		reg = <0x3e>;
+
+		lcd_vsp: outp {
+			regulator-name = "lcd-vsp";
+			regulator-min-microvolt = <5900000>;
+			regulator-max-microvolt = <5900000>;
+			regulator-boot-on;
+			enable-gpios = <&pio 168 GPIO_ACTIVE_HIGH>;
+		};
+
+		lcd_vsn: outn {
+			regulator-name = "lcd-vsn";
+			regulator-min-microvolt = <5900000>;
+			regulator-max-microvolt = <5900000>;
+			regulator-boot-on;
+			enable-gpios = <&pio 173 GPIO_ACTIVE_HIGH>;
+		};
+	};
+};
+
 &keypad {
 	keypad,num-rows = <1>;
 	keypad,num-columns = <2>;
@@ -222,6 +250,15 @@
 		pins-i2c5 {
 			pinmux = <(MTK_PIN_NO(48) | 1)>,
 				 <(MTK_PIN_NO(49) | 1)>;
+			input-enable;
+			bias-pull-up;
+		};
+	};
+
+	i2c6_pins: i2c6-pins {
+		pins-i2c6 {
+			pinmux = <(MTK_PIN_NO(161) | 1)>,
+				 <(MTK_PIN_NO(162) | 1)>;
 			input-enable;
 			bias-pull-up;
 		};
@@ -330,6 +367,8 @@
 		reg = <0>;
 		reset-gpios = <&pio 45 GPIO_ACTIVE_LOW>;
 		bl-enable-gpios = <&pio 154 GPIO_ACTIVE_HIGH>;
+		avdd-supply = <&lcd_vsp>;
+		avee-supply = <&lcd_vsn>;
 
 		port {
 			panel_in: endpoint {
