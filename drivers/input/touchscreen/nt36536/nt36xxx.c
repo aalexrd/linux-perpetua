@@ -2056,6 +2056,7 @@ static int32_t nvt_ts_resume(struct device *dev)
 	// please make sure display reset(RESX) sequence and mipi dsi cmds sent before this
 	if (ts->reset_gpio)
 		gpiod_set_value_cansleep(ts->reset_gpio, 0);
+	msleep(50);
 	nvt_eng_reset();
 	usleep_range(10000, 11000);
 	if (nvt_update_firmware(ts->fw_name)) {

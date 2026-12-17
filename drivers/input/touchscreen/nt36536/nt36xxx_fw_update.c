@@ -902,21 +902,8 @@ static int32_t nvt_download_firmware_hw_crc(void)
 			}
 		}
 
-		if (ts->hw_crc == HWCRC_LEN_2Bytes) {
-			if (retry == 0) {
-				nvt_set_bld_hw_crc();
-			} else if (ts->mmap->BLD_CRC_EN_ADDR) {
-				u8 buf[2] = { 0 };
-
-				nvt_set_page(ts->mmap->BLD_CRC_EN_ADDR);
-				buf[0] = ts->mmap->BLD_CRC_EN_ADDR & 0x7F;
-				CTP_SPI_READ(ts->client, buf, 2);
-				nvt_write_addr(ts->mmap->BLD_CRC_EN_ADDR,
-					       buf[1] & ~0x80);
-				NVT_ERR("retry=%d: booting with BLD_CRC_EN cleared (0x%02x)\n",
-					retry, buf[1] & ~0x80);
-			}
-		}
+		if (ts->hw_crc == HWCRC_LEN_2Bytes)
+			nvt_set_bld_hw_crc();
 
 		/* clear fw reset status & enable fw crc check */
 		nvt_fw_crc_enable();
