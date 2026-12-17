@@ -422,24 +422,51 @@ static int32_t nvt_write_sram(const u8 *fwdata,
 
 	if (ts->hw_crc == HWCRC_LEN_2Bytes) {
 		while (size) {
-			uint32_t chunk = min_t(uint32_t, size, 15U);
+			struct spi_message m;
+			struct spi_transfer xfers[6];
+			uint8_t *p = ts->xbuf;
+			uint32_t page_rem = 128U - (SRAM_addr & 0x7FU);
+			uint32_t page_len = min_t(uint32_t, size, page_rem);
+			int n = 0;
 
-			chunk = min_t(uint32_t, chunk, 128U - (SRAM_addr & 0x7FU));
-			ret = nvt_set_page(SRAM_addr);
+			mutex_lock(&ts->xbuf_lock);
+			spi_message_init(&m);
+			memset(xfers, 0, sizeof(xfers));
+
+			p[0] = SPI_WRITE_MASK(0xFF);
+			p[1] = (SRAM_addr >> 15) & 0xFF;
+			p[2] = (SRAM_addr >> 7) & 0xFF;
+			xfers[n].tx_buf = p;
+			xfers[n].len = 3;
+			xfers[n].cs_change = 1;
+			spi_message_add_tail(&xfers[n], &m);
+			n++;
+			p += 4;
+
+			while (page_len) {
+				uint32_t chunk = min_t(uint32_t, page_len, 31U);
+
+				p[0] = SPI_WRITE_MASK(SRAM_addr & 0x7F);
+				memcpy(p + 1, &fwdata[BIN_addr], chunk);
+				xfers[n].tx_buf = p;
+				xfers[n].len = chunk + 1;
+				xfers[n].cs_change = (page_len > chunk) ? 1 : 0;
+				spi_message_add_tail(&xfers[n], &m);
+				n++;
+				p += 32;
+
+				SRAM_addr += chunk;
+				BIN_addr += chunk;
+				page_len -= chunk;
+				size -= chunk;
+			}
+
+			ret = spi_sync(ts->client, &m);
+			mutex_unlock(&ts->xbuf_lock);
 			if (ret) {
-				NVT_ERR("set page failed, ret = %d\n", ret);
+				NVT_ERR("page write to sram failed, ret = %d\n", ret);
 				return ret;
 			}
-			fwbuf[0] = SRAM_addr & 0x7F;
-			memcpy(fwbuf + 1, &fwdata[BIN_addr], chunk);
-			ret = CTP_SPI_WRITE(ts->client, fwbuf, chunk + 1);
-			if (ret) {
-				NVT_ERR("write to sram failed, ret = %d\n", ret);
-				return ret;
-			}
-			SRAM_addr += chunk;
-			BIN_addr += chunk;
-			size -= chunk;
 		}
 		return 0;
 	}
@@ -929,6 +956,9 @@ fail:
 	}
 
 	end = ktime_get();
+	if (!ret)
+		dev_info(&ts->client->dev, "fw download ok in %ld ms (retry=%u)\n",
+			 (long)ktime_ms_delta(end, start), retry);
 
 	return ret;
 }
@@ -993,6 +1023,9 @@ fail:
 	}
 
 	end = ktime_get();
+	if (!ret)
+		dev_info(&ts->client->dev, "fw download ok in %ld ms (retry=%u)\n",
+			 (long)ktime_ms_delta(end, start), retry);
 
 	return ret;
 }
