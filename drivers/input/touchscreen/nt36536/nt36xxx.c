@@ -758,6 +758,7 @@ return:
 *******************************************************/
 int32_t nvt_get_fw_info(void)
 {
+	size_t info_len = (ts->hw_crc == HWCRC_LEN_2Bytes) ? 17 : 39;
 	uint8_t buf[64] = {0};
 	uint32_t retry_count = 0;
 	int32_t ret = 0;
@@ -768,7 +769,7 @@ info_retry:
 
 	//---read fw info---
 	buf[0] = EVENT_MAP_FWINFO;
-	CTP_SPI_READ(ts->client, buf, 39);
+	CTP_SPI_READ(ts->client, buf, info_len);
 	if ((buf[1] + buf[2]) != 0xFF) {
 		NVT_ERR("FW info is broken! fw_ver=0x%02X, ~fw_ver=0x%02X\n", buf[1], buf[2]);
 		if (retry_count < 3) {
@@ -792,10 +793,12 @@ info_retry:
 	ts->y_num = buf[4];
 	ts->abs_x_max = (uint16_t)((buf[5] << 8) | buf[6]);
 	ts->abs_y_max = (uint16_t)((buf[7] << 8) | buf[8]);
-	ts->nvt_pid = (uint16_t)((buf[36] << 8) | buf[35]);
-	if (ts->pen_support) {
-		ts->x_gang_num = buf[37];
-		ts->y_gang_num = buf[38];
+	if (info_len >= 39) {
+		ts->nvt_pid = (uint16_t)((buf[36] << 8) | buf[35]);
+		if (ts->pen_support) {
+			ts->x_gang_num = buf[37];
+			ts->y_gang_num = buf[38];
+		}
 	}
 	NVT_LOG("fw_ver=0x%02X, fw_type=0x%02X, PID=0x%04X\n", ts->fw_ver, buf[14], ts->nvt_pid);
 	NVT_LOG("abs_x_max=%d, abs_y_max=%d, x_num=%d, y_num=%d\n",
